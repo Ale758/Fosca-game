@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOSCA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --col-void:#0a0d0f;
+    --col-night:#12161a;
+    --col-fog:#8a9a94;
+    --col-bone:#e8e2d6;
+    --col-brass:#a68a52;
+    --col-rust:#6b2e2e;
+    --font-display:'Cinzel', Georgia, 'Times New Roman', serif;
+    --font-body:'EB Garamond', Georgia, serif;
+    --font-mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--col-void);
+    font-family:var(--font-body);
+    color:var(--col-bone);
+    overflow:hidden;
+  }
+
+  .stage{
+    position:relative;
+    width:100%; height:100vh;
+    overflow:hidden;
+  }
+
+  /* ---- backgrounds ---- */
+  .bg-layer{ position:absolute; inset:0; opacity:0; transition:opacity 1.4s ease; }
+  .bg-layer.active{ opacity:1; }
+
+  .bg-road{
+    background:radial-gradient(120% 60% at 50% 100%, rgba(138,154,148,0.18), transparent 60%),
+      linear-gradient(180deg, #0d1416 0%, #141d1f 45%, #1b2422 100%);
+  }
+  .bg-village{
+    background:radial-gradient(90% 50% at 50% 85%, rgba(138,154,148,0.22), transparent 65%),
+      linear-gradient(180deg, #0b0f10 0%, #12191a 55%, #182220 100%);
+  }
+  .bg-house-ext{
+    background:radial-gradient(70% 45% at 30% 90%, rgba(138,154,148,0.16), transparent 60%),
+      linear-gradient(180deg, #0a0e10 0%, #10161a 60%, #151b1e 100%);
+  }
+  .bg-house-int{
+    background:radial-gradient(35% 45% at 22% 78%, rgba(166,138,82,0.22), transparent 65%),
+      linear-gradient(180deg, #0a0908 0%, #120f0d 55%, #16110f 100%);
+  }
+  .bg-chiesa{
+    background:radial-gradient(45% 60% at 50% 20%, rgba(166,138,82,0.14), transparent 65%),
+      linear-gradient(180deg, #08090b 0%, #0f1012 50%, #14100d 100%);
+  }
+  .bg-casa-marco{
+    background:radial-gradient(50% 40% at 70% 85%, rgba(107,46,46,0.14), transparent 65%),
+      linear-gradient(180deg, #0a0d0d 0%, #131715 55%, #181d19 100%);
+  }
+  .bg-soffitta{
+    background:radial-gradient(40% 55% at 60% 15%, rgba(232,226,214,0.10), transparent 65%),
+      linear-gradient(180deg, #0b0908 0%, #14100c 55%, #1a140f 100%);
+  }
+
+  .skyline{
+    position:absolute; left:0; right:0; bottom:0; height:22vh;
+    background:var(--col-void);
+    clip-path:polygon(0 100%,0 62%,5% 62%,5% 42%,8% 42%,8% 56%,15% 56%,15% 38%,20% 38%,20% 52%,30% 52%,30% 22%,33% 22%,33% 8%,36% 8%,36% 22%,39% 22%,39% 52%,55% 52%,55% 46%,60% 46%,60% 56%,75% 56%,75% 44%,80% 44%,80% 60%,100% 60%,100% 100%);
+    opacity:0; transition:opacity 1.4s ease;
+  }
+  .skyline.show{ opacity:0.9; }
+
+  .fog-layer{ position:absolute; inset:-10%; pointer-events:none; mix-blend-mode:screen; }
+  .fog-blob{ position:absolute; border-radius:50%; background:radial-gradient(circle, rgba(138,154,148,0.16), transparent 70%); filter:blur(18px); }
+  .fb1{ width:60vw; height:60vw; top:10%; left:-10%; animation:drift1 38s ease-in-out infinite; }
+  .fb2{ width:50vw; height:50vw; bottom:-5%; right:-15%; animation:drift2 46s ease-in-out infinite; }
+  .fb3{ width:40vw; height:40vw; top:40%; left:40%; animation:drift3 52s ease-in-out infinite; }
+  @keyframes drift1{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(8vw,4vh);} }
+  @keyframes drift2{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-6vw,-5vh);} }
+  @keyframes drift3{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-5vw,6vh);} }
+  .fog-layer.intense .fog-blob{ opacity:1.6; filter:blur(10px); }
+
+  .vignette{ position:absolute; inset:0; pointer-events:none; background:radial-gradient(120% 90% at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%); transition:opacity 1.2s ease; }
+  .vignette.intense{ opacity:1.5; }
+
+  .candle-flicker{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 1.2s ease;
+    background:radial-gradient(35% 45% at 24% 80%, rgba(255,196,120,0.10), transparent 60%); }
+  .candle-flicker.active{ opacity:1; animation:flickerA 2.3s ease-in-out infinite, flickerB 3.7s ease-in-out infinite; }
+  @keyframes flickerA{ 0%,100%{opacity:0.85;} 45%{opacity:1;} 60%{opacity:0.7;} 80%{opacity:0.95;} }
+  @keyframes flickerB{ 0%,100%{filter:brightness(1);} 30%{filter:brightness(1.15);} 55%{filter:brightness(0.9);} 75%{filter:brightness(1.05);} }
+
+  .slot-list{ display:flex; flex-direction:column; gap:14px; width:min(620px,92vw); margin-top:32px; }
+  .slot-row{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    border:1px solid rgba(166,138,82,0.35); padding:16px 20px; background:rgba(20,17,14,0.4); }
+  .slot-label{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--col-brass); margin-bottom:4px; }
+  .slot-status{ font-family:var(--font-body); font-size:15px; color:var(--col-bone); opacity:0.85; }
+  .slot-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+  .slot-actions button{ font-family:var(--font-body); font-size:14px; background:transparent; color:var(--col-bone);
+    border:1px solid rgba(166,138,82,0.4); padding:8px 14px; cursor:pointer; transition:border-color .2s, background .2s; }
+  .slot-actions button:hover{ border-color:var(--col-brass); background:rgba(166,138,82,0.1); }
+  .slot-actions button.danger{ border-color:rgba(150,70,60,0.45); color:#d9a99f; }
+  .slot-actions button.danger:hover{ background:rgba(150,70,60,0.14); border-color:#c07463; }
+
+  .ending-list{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; width:min(760px,92vw); margin-top:28px; }
+  .ending-card{ border:1px solid rgba(166,138,82,0.3); padding:20px; background:rgba(20,17,14,0.4); text-align:left; }
+  .ending-card.locked{ opacity:0.5; }
+  .ending-card-title{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:var(--col-brass); margin-bottom:8px; }
+  .ending-card-name{ font-family:var(--font-body); font-style:italic; font-size:18px; color:var(--col-bone); margin-bottom:8px; }
+  .ending-card-desc{ font-family:var(--font-body); font-size:14px; color:var(--col-bone); opacity:0.75; line-height:1.5; }
+  .grain{ position:absolute; inset:0; pointer-events:none; opacity:0.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .stage.glitch .story-text, .stage.glitch .speaker{ animation:glitchFlicker 1.4s steps(2,end); }
+  @keyframes glitchFlicker{
+    0%{opacity:1; transform:translateX(0);}
+    10%{opacity:0.3; transform:translateX(-3px); text-shadow:2px 0 var(--col-rust),-2px 0 #2a3a3a;}
+    20%{opacity:1; transform:translateX(2px);}
+    30%{opacity:0.4; transform:translateX(-1px);}
+    45%{opacity:1; transform:translateX(0); text-shadow:none;}
+    100%{opacity:1; transform:translateX(0);}
+  }
+
+  .stage.whisper .story-text{ animation:whisperPulse 2.6s ease-in-out; }
+  @keyframes whisperPulse{
+    0%{ letter-spacing:0; opacity:1; }
+    30%{ letter-spacing:0.03em; opacity:0.82; }
+    50%{ letter-spacing:0.01em; opacity:1; text-shadow:0 0 12px rgba(138,154,148,0.25); }
+    70%{ letter-spacing:0.02em; opacity:0.88; }
+    100%{ letter-spacing:0; opacity:1; text-shadow:none; }
+  }
+
+  .eyebrow{ position:absolute; top:28px; left:32px; font-family:var(--font-mono); font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--col-brass); opacity:0.7; z-index:5; }
+
+  .pause-btn{ position:absolute; top:22px; right:28px; z-index:15; background:transparent; border:1px solid rgba(166,138,82,0.4); color:var(--col-brass); font-family:var(--font-mono); font-size:12px; letter-spacing:0.1em; text-transform:uppercase; padding:8px 14px; cursor:pointer; }
+  .pause-btn:hover{ border-color:var(--col-brass); background:rgba(166,138,82,0.08); }
+  .pause-btn:focus-visible{ outline:2px solid var(--col-brass); outline-offset:3px; }
+
+  /* ---- textbox ---- */
+  .textbox{ position:absolute; left:50%; bottom:6vh; transform:translateX(-50%); width:min(900px,90vw);
+    background:rgba(10,13,15,0.88); backdrop-filter:blur(2px); border-top:1px solid var(--col-brass);
+    padding:26px 32px 22px; min-height:110px; cursor:pointer; }
+  .speaker{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--col-brass); margin-bottom:8px; display:block; }
+  .story-text{ font-family:var(--font-body); font-size:clamp(17px,2.1vw,21px); line-height:1.55; color:var(--col-bone); margin:0; min-height:1.6em; }
+  .story-text em{ color:#cfc4a8; }
+  .continue-hint{ position:absolute; right:20px; bottom:14px; font-family:var(--font-mono); font-size:11px; color:var(--col-brass); opacity:0.6; animation:pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:0.25;} 50%{opacity:0.75;} }
+
+  .choices{ display:flex; flex-direction:column; gap:10px; cursor:default; }
+  .choice-btn{ font-family:var(--font-body); font-style:italic; font-size:17px; background:transparent; color:var(--col-bone);
+    border:1px solid rgba(166,138,82,0.4); padding:12px 16px; text-align:left; cursor:pointer; transition:border-color .2s, background .2s; width:100%; }
+  .choice-btn:hover{ border-color:var(--col-brass); background:rgba(166,138,82,0.08); }
+  .choice-btn:focus-visible{ outline:2px solid var(--col-brass); outline-offset:3px; }
+
+  /* ---- cover-style screens (menu, end, exit) ---- */
+  .cover{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:32px 24px; z-index:10; overflow-y:auto;
+    background:radial-gradient(120% 70% at 50% 30%, rgba(138,154,148,0.08), transparent 60%), var(--col-void); }
+  .cover-eyebrow{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.3em; color:var(--col-brass); text-transform:uppercase; margin-bottom:18px; opacity:0.8; }
+  .cover-title{ font-family:var(--font-display); font-weight:700; letter-spacing:0.16em; font-size:clamp(46px,9vw,88px); color:var(--col-bone); margin:0; text-shadow:0 0 40px rgba(138,154,148,0.15); }
+  .cover-sub{ font-family:var(--font-body); font-style:italic; font-size:clamp(16px,2vw,20px); color:#b9ada0; margin-top:14px; }
+
+  .menu-list{ display:flex; flex-direction:column; gap:14px; margin-top:46px; width:min(360px,84vw); }
+  .menu-btn{ font-family:var(--font-mono); font-size:13px; letter-spacing:0.16em; text-transform:uppercase; color:var(--col-bone);
+    background:transparent; border:1px solid rgba(166,138,82,0.4); padding:14px 18px; cursor:pointer; text-align:center;
+    transition:border-color .2s, background .2s, color .2s, opacity .2s; }
+  .menu-btn:hover:not(:disabled){ border-color:var(--col-brass); background:rgba(166,138,82,0.08); color:var(--col-brass); }
+  .menu-btn:disabled{ opacity:0.35; cursor:not-allowed; }
+  .menu-btn:focus-visible{ outline:2px solid var(--col-brass); outline-offset:3px; }
+  .menu-hint{ font-family:var(--font-mono); font-size:10px; letter-spacing:0.05em; color:var(--col-fog); opacity:0.7; margin-top:8px; }
+
+  .replay-btn{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.15em; text-transform:uppercase; color:var(--col-brass);
+    background:transparent; border:1px solid var(--col-brass); padding:12px 22px; cursor:pointer; }
+  .replay-btn:hover{ background:rgba(166,138,82,0.1); }
+  .replay-btn:focus-visible{ outline:2px solid var(--col-brass); outline-offset:3px; }
+
+  /* ---- overlays (pause / settings) ---- */
+  .overlay{ position:absolute; inset:0; background:rgba(6,8,9,0.92); display:flex; align-items:center; justify-content:center; padding:20px; }
+  #pauseOverlay{ z-index:15; }
+  #settingsOverlay{ z-index:25; }
+  .panel{ width:min(440px,92vw); background:var(--col-void); border:1px solid rgba(166,138,82,0.35); padding:34px 30px; max-height:90vh; overflow-y:auto; }
+  .panel h2{ font-family:var(--font-display); font-size:21px; letter-spacing:0.08em; color:var(--col-bone); margin:0 0 26px; text-transform:uppercase; text-align:center; }
+
+  .setting-row{ margin-bottom:24px; }
+  .setting-row label{ display:block; font-family:var(--font-mono); font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--col-brass); margin-bottom:10px; }
+  .setting-note{ font-family:var(--font-body); font-style:italic; font-size:12.5px; color:#9b9186; margin-top:6px; }
+  input[type=range]{ width:100%; accent-color:var(--col-brass); }
+  .speed-options{ display:flex; gap:8px; flex-wrap:wrap; }
+  .speed-btn{ flex:1 1 70px; font-family:var(--font-mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:9px 4px;
+    background:transparent; border:1px solid rgba(166,138,82,0.35); color:var(--col-bone); cursor:pointer; }
+  .speed-btn.active{ border-color:var(--col-brass); color:var(--col-brass); background:rgba(166,138,82,0.08); }
+  .speed-btn:focus-visible{ outline:2px solid var(--col-brass); outline-offset:2px; }
+
+  .hidden{ display:none !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    .fog-blob{ animation:none !important; }
+    .cover-prompt, .continue-hint{ animation:none !important; opacity:0.6; }
+    .stage.glitch .story-text, .stage.glitch .speaker{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <div class="bg-layer bg-road active" data-bg="road"></div>
+  <div class="bg-layer bg-village" data-bg="village"></div>
+  <div class="bg-layer bg-house-ext" data-bg="house-ext"></div>
+  <div class="bg-layer bg-house-int" data-bg="house-int"></div>
+  <div class="bg-layer bg-chiesa" data-bg="chiesa"></div>
+  <div class="bg-layer bg-casa-marco" data-bg="casa-marco"></div>
+  <div class="bg-layer bg-soffitta" data-bg="soffitta"></div>
+
+  <div class="skyline" id="skyline"></div>
+  <div class="fog-layer" id="fogLayer">
+    <div class="fog-blob fb1"></div>
+    <div class="fog-blob fb2"></div>
+    <div class="fog-blob fb3"></div>
+  </div>
+  <div class="grain"></div>
+  <div class="candle-flicker" id="candleFlicker"></div>
+  <div class="vignette"></div>
+
+  <div class="eyebrow hidden" id="eyebrow">Prologo — L'Arrivo</div>
+  <button class="pause-btn hidden" id="pauseBtn">☰ Menu</button>
+
+  <!-- MAIN MENU -->
+  <div class="cover" id="mainMenu">
+    <div class="cover-eyebrow">Visual Novel Horror</div>
+    <h1 class="cover-title">FOSCA</h1>
+    <p class="cover-sub">Ciò che la nebbia ricorda</p>
+    <div class="menu-list">
+      <button class="menu-btn" id="playBtn">Gioca</button>
+      <button class="menu-btn" id="endingsGalleryBtn">Galleria Finali</button>
+      <button class="menu-btn" id="settingsBtnMenu">Impostazioni</button>
+      <button class="menu-btn" id="exitBtnMenu">Esci dal Gioco</button>
+    </div>
+  </div>
+
+  <!-- SLOT DI SALVATAGGIO -->
+  <div class="cover hidden" id="slotScreen">
+    <div class="cover-eyebrow">Fosca</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Scegli un Salvataggio</h1>
+    <div class="slot-list" id="slotList"></div>
+    <div style="margin-top:24px;">
+      <button class="replay-btn" id="slotBackBtn">Indietro</button>
+    </div>
+  </div>
+
+  <!-- GALLERIA FINALI -->
+  <div class="cover hidden" id="endingsGalleryScreen">
+    <div class="cover-eyebrow">Fosca</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Galleria Finali</h1>
+    <p class="cover-sub">4 finali possibili, in base alle scelte fatte lungo la storia.</p>
+    <div class="ending-list" id="endingList"></div>
+    <div style="margin-top:24px;">
+      <button class="replay-btn" id="endingsBackBtn">Indietro</button>
+    </div>
+  </div>
+
+  <!-- END OF PROLOGUE -->
+  <div class="cover hidden" id="coverEnd">
+    <div class="cover-eyebrow">Fine del Prologo</div>
+    <h1 class="cover-title" style="font-size:clamp(30px,5vw,46px);">Fosca l'ha aspettata</h1>
+    <p class="cover-sub">Continua nel Capitolo 1 — Il Paese che Dimentica</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueAct1Btn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua nel Capitolo 1</button>
+      <button class="replay-btn" id="replayBtn">Rivivi il Prologo</button>
+      <button class="replay-btn" id="endMenuBtn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- END OF ACT 1 -->
+  <div class="cover hidden" id="coverEndAct1">
+    <div class="cover-eyebrow">Fine del Capitolo 1</div>
+    <h1 class="cover-title" style="font-size:clamp(30px,5vw,46px);">La Nebbia Ricorda Ancora</h1>
+    <p class="cover-sub">Continua nel Capitolo 2 — I Ricordi di Ada</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueAct2Btn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua nel Capitolo 2</button>
+      <button class="replay-btn" id="replayAct1Btn">Rivivi il Capitolo 1</button>
+      <button class="replay-btn" id="endMenuAct1Btn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- CHECKPOINT: fine del diario di Ada -->
+  <div class="cover hidden" id="coverCheckpoint">
+    <div class="cover-eyebrow">Capitolo 2 in corso</div>
+    <h1 class="cover-title" style="font-size:clamp(30px,5vw,46px);">Il Diario Tace</h1>
+    <p class="cover-sub">Continua nel Capitolo 2 — la casa non è vuota.</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueBiancaBtn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua</button>
+      <button class="replay-btn" id="replayCheckpointBtn">Rivivi questa parte</button>
+      <button class="replay-btn" id="endMenuCheckpointBtn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- CHECKPOINT 2: fine della scena di Bianca -->
+  <div class="cover hidden" id="coverCheckpoint2">
+    <div class="cover-eyebrow">Capitolo 2 in corso</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Il Vuoto Dove Prima C'era Una Bambina</h1>
+    <p class="cover-sub">Continua nel Capitolo 2 — c'è altro, nascosto tra le pagine.</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueRitualBtn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua</button>
+      <button class="replay-btn" id="replayBiancaBtn">Rivivi questa parte</button>
+      <button class="replay-btn" id="endMenuBiancaBtn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- CHECKPOINT 3: fine della scoperta del rito, prima del bivio -->
+  <div class="cover hidden" id="coverCheckpoint3">
+    <div class="cover-eyebrow">Capitolo 2 in corso</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Il Prezzo di un Ricordo</h1>
+    <p class="cover-sub">Continua nel Capitolo 2 — è tempo di decidere.</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueChoiceBtn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua</button>
+      <button class="replay-btn" id="replayRitualBtn">Rivivi questa parte</button>
+      <button class="replay-btn" id="endMenuRitualBtn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- END OF ACT 2 -->
+  <div class="cover hidden" id="coverEndAct2">
+    <div class="cover-eyebrow">Fine del Capitolo 2</div>
+    <h1 class="cover-title" style="font-size:clamp(30px,5vw,46px);">Due Colpi Nel Buio</h1>
+    <p class="cover-sub">Continua nel Capitolo 3 — Ciò che la Nebbia Ricorda</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueAct3Btn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua nel Capitolo 3</button>
+      <button class="replay-btn" id="replayFullAct2Btn">Rivivi il Capitolo 2</button>
+      <button class="replay-btn" id="endMenuFullAct2Btn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- CHECKPOINT ATTO 3 - 1: il volto nella nebbia -->
+  <div class="cover hidden" id="coverAct3Checkpoint1">
+    <div class="cover-eyebrow">Capitolo 3 in corso</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Il Volto Nella Nebbia</h1>
+    <p class="cover-sub">Continua nel Capitolo 3 — c'è ancora molto da capire.</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueAct3Part2Btn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua</button>
+      <button class="replay-btn" id="replayAct3Checkpoint1Btn">Rivivi questa parte</button>
+      <button class="replay-btn" id="endMenuAct3Checkpoint1Btn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- CHECKPOINT ATTO 3 - 2: la vera natura della Nebbia -->
+  <div class="cover hidden" id="coverAct3Checkpoint2">
+    <div class="cover-eyebrow">Capitolo 3 in corso</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Cosa Resta di Ada</h1>
+    <p class="cover-sub">Continua — è tempo del bivio finale.</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="continueAct3FinalBtn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Continua</button>
+      <button class="replay-btn" id="replayAct3Checkpoint2Btn">Rivivi questa parte</button>
+      <button class="replay-btn" id="endMenuAct3Checkpoint2Btn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- FINE DEL GIOCO: schermo dinamico per i 4 finali -->
+  <div class="cover hidden" id="coverGameEnd">
+    <div class="cover-eyebrow" id="gameEndEyebrow">Finale</div>
+    <h1 class="cover-title" id="gameEndTitle" style="font-size:clamp(30px,5vw,46px);">—</h1>
+    <p class="cover-sub" id="gameEndSub">—</p>
+    <div style="display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center;">
+      <button class="replay-btn" id="restartGameBtn" style="border-color:var(--col-brass); background:rgba(166,138,82,0.12);">Ricomincia da Capo</button>
+      <button class="replay-btn" id="endMenuGameEndBtn">Torna al Menu Principale</button>
+    </div>
+  </div>
+
+  <!-- EXIT SCREEN -->
+  <div class="cover hidden" id="exitScreen">
+    <div class="cover-eyebrow">A presto</div>
+    <h1 class="cover-title" style="font-size:clamp(30px,5vw,46px);">Fosca ti aspetterà nella nebbia</h1>
+    <p class="cover-sub">Puoi chiudere questa scheda per uscire dal gioco.</p>
+    <button class="replay-btn" id="exitCancelBtn" style="margin-top:40px;">Annulla</button>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="panel" style="text-align:center;">
+      <h2>Pausa</h2>
+      <div class="menu-list" style="margin:0 auto;">
+        <button class="menu-btn" id="resumeBtn">Riprendi</button>
+        <button class="menu-btn" id="settingsBtnPause">Impostazioni</button>
+        <button class="menu-btn" id="mainMenuBtnPause">Torna al Menu Principale</button>
+        <button class="menu-btn" id="exitBtnPause">Esci dal Gioco</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS OVERLAY -->
+  <div class="overlay hidden" id="settingsOverlay">
+    <div class="panel">
+      <h2>Impostazioni</h2>
+      <div class="setting-row">
+        <label for="musicRange">Volume Musica</label>
+        <input type="range" id="musicRange" min="0" max="100" value="70">
+        <div class="setting-note">Suoni ambientali generati proceduralmente: un drone sommesso e il vento nella nebbia, che si intensifica nei momenti di tensione.</div>
+      </div>
+      <div class="setting-row">
+        <label for="sfxRange">Volume Effetti</label>
+        <input type="range" id="sfxRange" min="0" max="100" value="80">
+      </div>
+      <div class="setting-row">
+        <label>Velocità Testo</label>
+        <div class="speed-options">
+          <button class="speed-btn" data-speed="lenta">Lenta</button>
+          <button class="speed-btn active" data-speed="normale">Normale</button>
+          <button class="speed-btn" data-speed="veloce">Veloce</button>
+          <button class="speed-btn" data-speed="istantanea">Istantanea</button>
+        </div>
+      </div>
+      <button class="replay-btn" id="settingsBackBtn" style="width:100%;">Torna Indietro</button>
+    </div>
+  </div>
+
+  <!-- IN-GAME TEXTBOX -->
+  <div class="textbox hidden" id="textbox">
+    <span class="speaker hidden" id="speaker"></span>
+    <p class="story-text" id="storyText"></p>
+    <div class="continue-hint hidden" id="continueHint">avanti ▸</div>
+    <div class="choices hidden" id="choices"></div>
+  </div>
+
+</div>
+
+<script>
+/* ---------------- story data ---------------- */
+const nodes = {
+  n1:  { type:'narration', bg:'road', text:"La strada per Fosca non è segnata su nessuna mappa recente. L'ultima l'ha cancellata la frana, trent'anni fa — o forse è la nebbia ad aver deciso che nessuno dovesse più trovarla.", next:'n2' },
+  n2:  { type:'narration', bg:'road', text:"Eppure eccola qui, Elena, ferma davanti a un cartello di legno marcito. FOSCA, 2 KM. Le lettere sono quasi illeggibili, coperte di muschio.", next:'n3' },
+  n3:  { type:'narration', bg:'road', text:"In tasca ha una lettera. La carta è ingiallita, la calligrafia è quella di sua nonna Ada — la stessa nonna che, secondo i documenti del comune, è scomparsa otto anni fa.", next:'n4' },
+  n4:  { type:'dialogue', speaker:'Elena (pensiero)', bg:'road', text:"<em>\"Ti aspetto.\"</em> Niente altro. Nessuna data che abbia senso.", next:'n5' },
+  n5:  { type:'choice', bg:'road', text:"Il vento porta un odore di terra bagnata. Cosa fa?", options:[
+          { label:"Rilegge la lettera un'ultima volta.", next:'n6a' },
+          { label:"La rimette in tasca e cammina.", next:'n6b' }
+        ] },
+  n6a: { type:'narration', bg:'road', text:"L'inchiostro è leggermente corso, in due punti — come se qualcuno l'avesse scritta piangendo, o sotto la pioggia. Elena piega di nuovo il foglio e lo stringe più forte.", next:'n7' },
+  n6b: { type:'narration', bg:'road', text:"Non ha bisogno di rileggerla. Se la infila in tasca e riprende a camminare, prima che il freddo la convinca a tornare indietro.", next:'n7' },
+  n7:  { type:'narration', bg:'village', showSkyline:true, text:"Il paese si materializza dalla nebbia un pezzo alla volta: un tetto, poi un altro, poi il campanile della chiesa, silenzioso.", next:'n8' },
+  n8:  { type:'narration', bg:'village', showSkyline:true, text:"Non un'auto, non una voce, non un cane che abbaia. Solo il rumore dei suoi passi sul selciato bagnato.", next:'n9' },
+  n9:  { type:'narration', bg:'house-ext', showSkyline:true, text:"La casa di Ada è quella in fondo alla piazza, riconoscibile dalle imposte azzurre scrostate. La porta è socchiusa.", next:'n10' },
+  n10: { type:'dialogue', speaker:'Elena', bg:'house-ext', showSkyline:true, text:"\"Nonna?\"", next:'n11' },
+  n11: { type:'narration', bg:'house-ext', showSkyline:true, text:"Nessuna risposta. Solo il cigolio della porta che si apre da sola di qualche altro centimetro, come per farla entrare.", next:'n12' },
+  n12: { type:'narration', bg:'house-int', text:"Dentro, l'aria è ferma, densa. Una candela brucia sul tavolo — ancora accesa. Qualcuno è stato qui pochi minuti fa. O forse è sempre stato qui.", next:'n13' },
+  n13: { type:'narration', bg:'house-int', text:"Sul tavolo, accanto alla candela, un secondo foglio. La stessa calligrafia della lettera che ha in tasca.", next:'n14' },
+  n14: { type:'dialogue', speaker:'Elena (pensiero)', bg:'house-int', text:"<em>\"Non fidarti della nebbia quando bussa due volte.\"</em>", next:'n15' },
+  n15: { type:'narration', bg:'house-int', effect:'glitch', fogIntense:true, text:"Fuori, oltre la finestra, per un istante — un istante soltanto — le è sembrato di vedere una sagoma familiare, ferma nella nebbia. Quando sbatte le palpebre, non c'è più nulla.", next:'n16' },
+  n16: { type:'narration', bg:'house-int', text:"Elena chiude la porta di casa alle sue spalle. Fosca l'ha aspettata. E ora sa che non se ne andrà finché non avrà capito perché.", next:'end_prologue' },
+
+  /* ============ CAPITOLO 1 — Il Paese che Dimentica ============ */
+  a1_01: { type:'narration', bg:'house-int', chapter:"Capitolo 1 — Il Paese che Dimentica", text:"Elena si sveglia rannicchiata sulla sedia accanto al tavolo. La candela si è consumata fino alla cera, ma la stanza è ancora tiepida — come se qualcuno l'avesse rimboccata, durante la notte.", next:'a1_02' },
+  a1_02: { type:'narration', bg:'house-int', text:"Il secondo foglio è ancora lì, sotto le sue dita. Lo rilegge: <em>\"Non fidarti della nebbia quando bussa due volte.\"</em> Non ha idea di cosa significhi. Non ancora.", next:'a1_03' },
+  a1_03: { type:'narration', bg:'house-ext', showSkyline:true, text:"Fuori, la nebbia si è alzata quel tanto che basta per lasciar intravedere i tetti del paese. È mattina, ma la luce è quella incerta di un giorno che non si è mai deciso ad arrivare del tutto.", next:'a1_04' },
+  a1_04: { type:'narration', bg:'village', showSkyline:true, text:"La piazza è più piccola di come la ricordava. O forse è lei ad essere cresciuta. Alcune finestre hanno le luci accese, nonostante sia pieno giorno.", next:'a1_05' },
+  a1_05: { type:'dialogue', speaker:'Anziano', bg:'village', showSkyline:true, text:"\"Buongiorno, signorina. Lei... mi scusi, come si chiama?\"", next:'a1_06' },
+  a1_06: { type:'dialogue', speaker:'Elena', bg:'village', showSkyline:true, text:"\"Elena. Elena Marchetti.\"", next:'a1_07' },
+  a1_07: { type:'narration', bg:'village', showSkyline:true, text:"L'uomo annuisce, sorride, si allontana di qualche passo. Poi si volta di nuovo. \"Mi scusi... come ha detto che si chiama?\" Lo ha già chiesto. Due volte, nello spazio di un respiro.", next:'a1_08' },
+  a1_08: { type:'dialogue', speaker:'Elena (pensiero)', bg:'village', showSkyline:true, text:"<em>Forse è solo una questione di età</em>, si dice. Ma alla terza volta che l'uomo glielo richiede, prima di sparire tra le case, la voce dentro di lei ha smesso di crederci.", next:'a1_09' },
+  a1_09: { type:'narration', bg:'village', showSkyline:true, text:"Poco più avanti, una donna sta apparecchiando un tavolo fuori casa con un piccolo tovagliato a fiori e una torta con dodici candeline già pronte.", next:'a1_10' },
+  a1_10: { type:'dialogue', speaker:'Rosa', bg:'village', showSkyline:true, text:"\"Il mio Sandro compie dodici anni oggi. Cresce così in fretta,\" dice la donna, sistemando un piatto vuoto al centro del tavolo. Non c'è nessun bambino, da nessuna parte.", next:'a1_11' },
+  a1_11: { type:'choice', bg:'village', showSkyline:true, text:"Elena esita. Cosa fa?", options:[
+            { label:"Le fa gli auguri, per gentilezza.", next:'a1_12a' },
+            { label:"Le chiede dove sia suo figlio.", next:'a1_12b' }
+          ] },
+  a1_12a: { type:'narration', bg:'village', showSkyline:true, text:"\"Auguri al piccolo Sandro,\" dice Elena, con un nodo in gola che non sa spiegarsi. Rosa sorride, radiosa, come se qualcuno l'avesse appena sollevata da un peso enorme.", next:'a1_13' },
+  a1_12b: { type:'narration', bg:'village', showSkyline:true, text:"\"Dov'è Sandro adesso?\" chiede Elena. Rosa la guarda un istante, come se la domanda non avesse alcun senso — poi il sorriso torna, immutato. \"Arriva, arriva. È solo... in ritardo.\" Non arriverà mai.", next:'a1_13' },
+  a1_13: { type:'narration', bg:'village', showSkyline:true, text:"Elena si allontana con il fiato corto. A Fosca, si rende conto, nessuno sembra trovare strano ciò che dimentica. È come se l'oblio fosse già stato accettato, tempo fa, da tutti tranne che da lei.", next:'a1_14' },
+  a1_14: { type:'narration', bg:'village', showSkyline:true, text:"Vicino alla fontana secca al centro della piazza, riconosce una figura china su un motorino arrugginito. Il cuore le si stringe: è ancora lui.", next:'a1_15' },
+  a1_15: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, text:"\"Elena?\" Marco si rialza di scatto, le mani sporche di grasso. \"Elena Marchetti. Non ci posso credere.\"", next:'a1_16' },
+  a1_16: { type:'dialogue', speaker:'Elena', bg:'village', showSkyline:true, text:"\"Marco.\" È la prima cosa, da quando è arrivata, che sembra davvero reale.", next:'a1_17' },
+  a1_17: { type:'narration', bg:'village', showSkyline:true, text:"Si abbracciano, impacciati, come si fa con qualcuno conosciuto da bambini e mai più rivisto da adulti. Lui la guarda a lungo, come per assicurarsi che non sia un'altra allucinazione del paese.", next:'a1_18' },
+  a1_18: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, text:"\"Sei tornata per la lettera, vero? L'ho vista anch'io, una notte — la finestra di casa tua era accesa. Pensavo fossi già... be'. Pensavo fossi già andata via di nuovo.\"", next:'a1_19' },
+  a1_19: { type:'dialogue', speaker:'Elena', bg:'village', showSkyline:true, text:"\"È firmata da mia nonna. Ma Ada è scomparsa otto anni fa, Marco. Tutti i documenti lo dicono.\"", next:'a1_20' },
+  a1_20: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, text:"\"Qui i documenti contano poco,\" dice lui, abbassando la voce. \"Fosca ha un modo tutto suo di tenere il conto delle persone.\"", next:'a1_21' },
+  a1_21: { type:'narration', bg:'village', showSkyline:true, text:"Le racconta cosa è successo negli ultimi anni: uno dopo l'altro, gli abitanti hanno iniziato a \"semplificarsi\" — così lo chiama la gente del paese, con un pudore che a Elena sembra quasi osceno.", next:'a1_22' },
+  a1_22: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, text:"\"Prima dimenticano una data. Poi un volto. Poi il nome di chi hanno perso. Alla fine... il proprio.\" Si guarda le mani. \"Mio padre ha iniziato l'anno scorso. Io a volte mi sveglio e per un secondo non ricordo perché sono ancora qui.\"", next:'a1_23' },
+  a1_23: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Mentre parla, la nebbia intorno alla piazza sembra farsi più densa, come se ascoltasse. Elena non lo dice a voce alta, ma nota che nessuno, in paese, pronuncia mai la parola \"nebbia\" come si nomina una cosa qualunque.", next:'a1_24' },
+  a1_24: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, fogIntense:true, text:"\"C'è una persona che sa più di chiunque altro cosa sta succedendo,\" dice Marco. \"Don Basilio. Ma...\" esita. \"Non so più se fidarmi di lui. Dice sempre che va tutto bene. Che la nebbia toglie solo il dolore, non le persone. Io non ci credo più.\"", next:'a1_choice' },
+
+  a1_choice: { type:'choice', bg:'village', showSkyline:true, fogIntense:true, text:"Elena deve decidere da chi cercare risposte, per prima cosa.", options:[
+            { label:"Andare in chiesa, da Don Basilio.", next:'a1_bas1', flag:{trust:'basilio'} },
+            { label:"Restare con Marco e fidarsi del suo giudizio.", next:'a1_mar1', flag:{trust:'marco'} }
+          ] },
+
+  /* --- ramo Don Basilio --- */
+  a1_bas1: { type:'narration', bg:'chiesa', text:"La chiesa di Fosca è piccola, di pietra scura, con un campanile che non suona da anni. Dentro, l'aria odora di cera e di qualcos'altro — qualcosa di dolce e stantio, come fiori lasciati troppo a lungo sull'altare.", next:'a1_bas2' },
+  a1_bas2: { type:'dialogue', speaker:'Don Basilio', bg:'chiesa', effect:'whisper', text:"\"Elena Marchetti,\" dice una voce dal buio vicino al confessionale, prima ancora che lei lo chiami. \"Sapevo che saresti tornata. Ada lo sapeva.\"", next:'a1_bas3' },
+  a1_bas3: { type:'dialogue', speaker:'Elena', bg:'chiesa', text:"\"Dov'è mia nonna, Don Basilio? È viva?\"", next:'a1_bas4' },
+  a1_bas4: { type:'dialogue', speaker:'Don Basilio', bg:'chiesa', effect:'whisper', text:"\"Viva, morta... sono parole che qui hanno smesso di significare quello che significano altrove.\" Il prete le si avvicina, il volto quasi sereno. \"La nebbia toglie solo il dolore, Elena. Non le persone. Tua nonna ha semplicemente smesso di soffrire.\"", next:'a1_bas5' },
+  a1_bas5: { type:'dialogue', speaker:'Elena', bg:'chiesa', text:"\"Questa non è una risposta.\"", next:'a1_bas6' },
+  a1_bas6: { type:'narration', bg:'chiesa', effect:'whisper', text:"Don Basilio sorride, paziente, come si sorride a un bambino che non può ancora capire. Dietro di lui, per un istante, Elena crede di sentire un sussurro — non parole, solo un suono sotto il livello dell'udibile, che si ferma non appena lei cerca di metterlo a fuoco.", next:'a1_conv' },
+
+  /* --- ramo Marco --- */
+  a1_mar1: { type:'narration', bg:'casa-marco', text:"Marco la porta a casa sua, in fondo a una strada laterale. Il padre è seduto in poltrona, avvolto in una coperta, gli occhi fissi su un punto vuoto della stanza.", next:'a1_mar2' },
+  a1_mar2: { type:'dialogue', speaker:'Marco', bg:'casa-marco', text:"\"Papà, guarda chi è tornata. Elena — ti ricordi di Elena?\" Il vecchio la fissa a lungo, poi scuote piano la testa. Marco stringe la mandibola, ma non dice nulla.", next:'a1_mar3' },
+  a1_mar3: { type:'dialogue', speaker:'Padre di Marco', bg:'casa-marco', text:"\"Elena...\" ripete l'uomo, come assaggiando la parola. \"Elena era il nome di... di...\" Si ferma. Il pensiero si è chiuso a metà, senza rumore.", next:'a1_mar4' },
+  a1_mar4: { type:'dialogue', speaker:'Marco', bg:'casa-marco', text:"\"Vedi?\" dice Marco, a bassa voce, portandola fuori dalla stanza. \"Non è vecchiaia. Non è malattia. È come se qualcosa, ogni notte, gli portasse via un pezzetto. E lui non se ne accorge nemmeno.\"", next:'a1_mar5' },
+  a1_mar5: { type:'dialogue', speaker:'Elena', bg:'casa-marco', text:"\"E tu, Marco? Tu te ne accorgeresti?\"", next:'a1_mar6' },
+  a1_mar6: { type:'narration', bg:'casa-marco', text:"Lui non risponde subito. Quando lo fa, la sua voce è più piccola di quanto Elena l'abbia mai sentita. \"Non lo so. Ed è questo che mi fa più paura di tutto.\"", next:'a1_conv' },
+
+  /* --- convergenza --- */
+  a1_conv: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:(f) => `Quando il cielo sopra Fosca inizia a scurirsi — o meglio, quando la nebbia diventa qualcosa di più simile alla notte che al giorno — Elena si ritrova sola davanti a casa di Ada, con più domande di quante ne avesse la mattina. ${f && f.trust === 'basilio' ? 'Le parole rassicuranti di Don Basilio le pesano addosso più di quanto vorrebbe ammettere — troppo tranquille, per essere vere.' : 'Il timore silenzioso di Marco le è rimasto addosso più di qualunque rassicurazione avrebbe potuto darle un prete.'}`, next:'a1_25' },
+  a1_25: { type:'narration', bg:'house-ext', showSkyline:true, fogIntense:true, text:"Dentro c'è ancora la sua lettera, un diario che non ha ancora trovato, e una nonna che forse non è mai davvero scomparsa. Elena decide che dormirà un'altra notte a Fosca. Solo un'altra, si dice.", next:'a1_26' },
+  a1_26: { type:'narration', bg:'house-int', fogIntense:true, text:"Prima di richiudere la porta alle sue spalle, guarda ancora una volta verso la piazza. La nebbia si è ormai mangiata i contorni delle case. Da qualche parte, in soffitta, l'aspetta qualcosa che nessuno ha aperto da anni.", next:'end_act1' },
+
+  /* ============ CAPITOLO 2 — I Ricordi di Ada ============ */
+  a2_01: { type:'narration', bg:'soffitta', chapter:"Capitolo 2 — I Ricordi di Ada", text:"La scala a pioli scricchiola sotto il peso di Elena. La soffitta la accoglie con un buio caldo, sa di legno vecchio e di carta ingiallita, e un filo di luce lunare cade da un lucernario incrostato di polvere.", next:'a2_02' },
+  a2_02: { type:'narration', bg:'soffitta', text:"Sotto la finestra trova un baule di cuoio scuro, chiuso da un lucchetto arrugginito che cede al primo colpo di attizzatoio — come se fosse stato aperto e richiuso molte, molte volte negli anni.", next:'a2_03' },
+  a2_03: { type:'narration', bg:'soffitta', text:"Dentro, tra vestiti piegati con cura e fotografie ingiallite, un quaderno rilegato in tela nera. Sulla copertina, una sola parola scritta a mano, con una grafia che Elena riconoscerebbe ovunque: \"Fosca\".", next:'a2_04' },
+  a2_04: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Se stai leggendo questo, vuol dire che sei tornata — e che io non sono più abbastanza qui per dirtelo a voce.\"</em> Non c'è data, solo queste parole, tracciate con una calligrafia più incerta di quella che Elena ricordava.", next:'a2_05' },
+  a2_05: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Ho capito cosa vive nella nebbia la notte in cui è morto tuo nonno. Mi si è presentata con il suo viso — la stessa voce, le stesse mani. Mi ha chiesto se volevo smettere di sentire quel vuoto.\"</em>", next:'a2_06' },
+  a2_06: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Ho detto di no. Non perché non volessi smettere di soffrire — Dio solo sa quanto lo volevo — ma perché ho capito, in quel momento, che il vuoto era tutto ciò che mi restava di lui.\"</em>", next:'a2_07' },
+  a2_07: { type:'narration', bg:'soffitta', text:"Elena volta pagina. Più avanti l'inchiostro si fa più fitto, quasi febbrile — come se Ada avesse scritto ogni notte per anni, di nascosto persino da sé stessa.", next:'a2_08' },
+  a2_08: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:(f) => {
+            const base = `<em>"Ne ho parlato con Basilio, una volta sola. Mi ha detto che avrei dovuto lasciar perdere, che la nebbia toglie solo il dolore, non le persone. Le stesse identiche parole, ripetute come una preghiera imparata a memoria."</em>`;
+            if(f && f.trust === 'basilio'){ return base + ' Elena stringe il quaderno. Sono le stesse parole, quasi identiche, che il prete ha appena pronunciato per lei in chiesa — a distanza di anni, senza cambiare una virgola.'; }
+            if(f && f.trust === 'marco'){ return base + ' Elena pensa al terrore silenzioso di Marco, così diverso da quella calma innaturale. Comincia a capire chi, tra i due, le abbia detto davvero la verità.'; }
+            return base;
+          }, next:'a2_09' },
+  a2_09: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Da allora cerco un modo per proteggere chi resta — o forse, se sarò onesta con te, un modo per andarmene senza che la nebbia se ne accorga. Non so più quale delle due cose sia diventata più importante.\"</em>", next:'a2_10' },
+  a2_10: { type:'narration', bg:'soffitta', fogIntense:true, text:"L'ultima pagina scritta si interrompe a metà frase. Non c'è punto, non c'è firma. Solo uno strappo netto, come se qualcuno — o qualcosa — avesse voluto impedirle di finire quel pensiero.", next:'a2_11' },
+  a2_11: { type:'narration', bg:'soffitta', fogIntense:true, text:"Fuori dal lucernario, la nebbia preme contro il vetro più densa di quanto dovrebbe essere possibile, a quell'altezza, in una notte senza vento. Elena richiude il diario e resta immobile, ad ascoltare un silenzio che sembra ascoltarla a sua volta.", next:'end_act2_checkpoint' },
+  a2_12: { type:'narration', bg:'house-int', text:"Elena richiude il baule e scende in cucina, in cerca di qualcosa di caldo da bere — qualunque cosa la riporti a un presente meno pieno di fantasmi.", next:'a2_13' },
+  a2_13: { type:'narration', bg:'house-int', text:"La candela sul tavolo, quella che ha trovato ancora accesa al suo arrivo, adesso brucia più bassa. E la stanza non è vuota come l'ha lasciata.", next:'a2_14' },
+  a2_14: { type:'narration', bg:'house-int', text:"Una bambina è seduta sulla sedia di fronte, le gambe che dondolano senza toccare terra. Elena non l'ha sentita entrare. Non l'ha sentita, punto e basta.", next:'a2_15' },
+  a2_15: { type:'dialogue', speaker:'Elena', bg:'house-int', text:"\"Chi sei? Come sei entrata?\"", next:'a2_16' },
+  a2_16: { type:'dialogue', speaker:'Bambina sconosciuta', bg:'house-int', text:"\"Mi manda la nonna,\" dice la bambina, con un sorriso troppo calmo per la sua età. \"Dice che le dispiace per la lettera.\"", next:'a2_17' },
+  a2_17: { type:'dialogue', speaker:'Elena', bg:'house-int', text:"\"Come ti chiami?\"", next:'a2_18' },
+  a2_18: { type:'dialogue', speaker:'Bambina sconosciuta', bg:'house-int', effect:'glitch', text:"\"Mi chiamo—\" La bambina si ferma. Aggrotta la fronte, come chi cerca una parola caduta in un pozzo. \"Mi chiamo... aspetta. Lo sapevo un momento fa.\"", next:'a2_19' },
+  a2_19: { type:'narration', bg:'house-int', text:"Non sembra spaventata di aver dimenticato. Sembra quasi sollevata — lo stesso sollievo che Elena ha già visto negli occhi di Rosa, dell'anziano in piazza, di mezzo paese.", next:'a2_20' },
+  a2_20: { type:'narration', bg:'house-int', fogIntense:true, text:"Elena distoglie lo sguardo un solo istante — giusto il tempo di prendere la candela per vedere meglio. Quando si volta di nuovo, la sedia è vuota.", next:'a2_21' },
+  a2_21: { type:'narration', bg:'house-int', fogIntense:true, text:"Nessun rumore di passi, nessuna porta che si apre o si chiude. Solo la stanza, più fredda di un momento fa, e la nebbia che preme contro i vetri come se li stesse osservando da fuori.", next:'a2_22' },
+  a2_22: { type:'dialogue', speaker:'Elena (pensiero)', bg:'house-int', fogIntense:true, text:"<em>\"Non fidarti della nebbia quando bussa due volte.\"</em> Per la prima volta, Elena inizia davvero a capire cosa intendesse sua nonna.", next:'end_act2_checkpoint2' },
+  a2_23: { type:'narration', bg:'house-int', text:"Nei giorni seguenti, il ricordo di quella sedia vuota non la lascia. Non riesce a smettere di pensare alla frase del diario, interrotta a metà. Qualcuno l'ha strappata via — o qualcuno l'ha nascosta.", next:'a2_24' },
+  a2_24: { type:'narration', bg:'soffitta', text:"Torna in soffitta col diario, decisa a rileggere ogni riga. Questa volta osserva lo strappo da vicino: è troppo netto, troppo preciso per essere stato fatto con rabbia, o per caso.", next:'a2_25' },
+  a2_25: { type:'narration', bg:'soffitta', text:"Passa un dito lungo il dorso in tela del quaderno e sente, sotto la fodera scucita della copertina posteriore, qualcosa di sottile. Un foglio, piegato in quattro, nascosto — non perso.", next:'a2_26' },
+  a2_26: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Ho trovato il modo di farmi ascoltare da lei. Non parole, non preghiere — quelle non servono a nulla, con la Nebbia. Serve qualcosa di vero: una candela, il nome di chi hai perso detto tre volte al buio più fitto, e una cosa che ti appartiene quanto un ricordo.\"</em>", next:'a2_27' },
+  a2_27: { type:'dialogue', speaker:'Diario di Ada', bg:'soffitta', text:"<em>\"Ma ascoltami bene: ogni domanda che le farai, lei si prenderà un ricordo in cambio. Non chiede il permesso, e non restituisce nulla. Scegli con cura cosa sei disposta a perdere — o non farle domande affatto.\"</em>", next:'a2_28' },
+  a2_28: { type:'narration', bg:'soffitta', fogIntense:true, text:(f) => {
+            if(f && f.trust === 'basilio'){ return "Elena pensa al tono calmo e rassicurante di Don Basilio, e per la prima volta si chiede se quella pace non fosse altro che paura travestita da fede — la stessa scelta di Ada, ma detta con parole diverse."; }
+            if(f && f.trust === 'marco'){ return "Elena pensa a Marco, e a quanto vorrebbe averlo lì accanto in questo momento, invece che a rassicurare un padre che ogni giorno ricorda un po' meno."; }
+            return "Elena resta a lungo in silenzio, il foglio piegato stretto tra le dita, a soppesare quanto della propria memoria sarebbe disposta a offrire in cambio di una risposta.";
+          }, next:'a2_29' },
+  a2_29: { type:'narration', bg:'soffitta', fogIntense:true, text:"Ripiega il foglio con cura, come se un gesto brusco potesse farlo sparire di nuovo. Ha in mano un modo per parlare con ciò che vive nella nebbia. Non sa ancora se questo la renda più forte, o soltanto più vicina a perdersi.", next:'end_act2_checkpoint3' },
+
+  a2_30: { type:'narration', bg:'soffitta', fogIntense:true, text:"Quella notte, sola in soffitta con il foglio ripiegato stretto in mano, Elena capisce di avere davanti soltanto due strade: usare subito ciò che ha appena scoperto, o correre da Marco prima che sia troppo tardi per scappare insieme.", next:'a2_choice2' },
+
+  a2_choice2: { type:'choice', bg:'soffitta', fogIntense:true, text:"Cosa decide di fare Elena?", options:[
+            { label:"Provare subito il rito, qui, stanotte.", next:'a2_rito1', flag:{ritual:'now'} },
+            { label:"Correre da Marco, per convincerlo a fuggire con lei.", next:'a2_marco1', flag:{ritual:'marco'} }
+          ] },
+
+  /* --- ramo: il rito --- */
+  a2_rito1: { type:'narration', bg:'soffitta', text:"Accende l'ultima candela rimasta nel cassetto della cucina e stringe tra le dita l'orologio da taschino di suo padre — l'unico oggetto che le è rimasto di lui, dopo tutti questi anni.", next:'a2_rito2' },
+  a2_rito2: { type:'narration', bg:'soffitta', fogIntense:true, text:"Nel buio più fitto della stanza, pronuncia il suo nome. \"Renato.\" Una volta. \"Renato.\" Due. Alla terza, la voce le si rompe in gola — ma la parola esce comunque.", next:'a2_rito3' },
+  a2_rito3: { type:'narration', bg:'soffitta', fogIntense:true, effect:'whisper', text:"La fiamma della candela si piega, come sotto un soffio che non c'è. Poi, una voce che non sente da diciassette anni le risponde, da un punto della stanza che non riesce a individuare.", next:'a2_rito4' },
+  a2_rito4: { type:'dialogue', speaker:'??? (una voce familiare)', bg:'soffitta', effect:'whisper', text:"\"Elena,\" dice la voce. \"Sei cresciuta bene. Hai delle domande, immagino. Fanne una. Una sola, per stanotte.\"", next:'a2_rito5' },
+  a2_rito5: { type:'dialogue', speaker:'Elena', bg:'soffitta', text:"\"Dov'è mia nonna, adesso? Cosa le è successo davvero?\"", next:'a2_rito6' },
+  a2_rito6: { type:'dialogue', speaker:'??? (una voce familiare)', bg:'soffitta', effect:'whisper', text:"\"È qui,\" risponde la voce, più dolce di quanto Elena avrebbe voluto. \"È qui da tempo. Ed è lei che ti ha scritto quella lettera — l'ultima cosa che le resta di essere ancora sé stessa.\"", next:'a2_rito7' },
+  a2_rito7: { type:'narration', bg:'soffitta', fogIntense:true, text:"Poi, come una porta che si chiude in un'altra stanza della sua mente, qualcosa scompare. Non se ne accorge subito — solo più tardi, quando prova a ricordare il suono della risata di suo padre, e non trova più nulla.", next:'a2_rito8' },
+  a2_rito8: { type:'narration', bg:'soffitta', fogIntense:true, text:"La candela si spegne da sola. Elena resta al buio, con una risposta in mano e un vuoto al posto di un ricordo, senza sapere quale dei due pesi di più.", next:'a2_conv2' },
+
+  /* --- ramo: Marco --- */
+  a2_marco1: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Elena corre per le strade avvolte nella nebbia fino a casa di Marco, il foglio del rito ancora chiuso in tasca — non ha il coraggio di usarlo, non ancora, non da sola.", next:'a2_marco2' },
+  a2_marco2: { type:'dialogue', speaker:'Elena', bg:'casa-marco', text:"\"Dobbiamo andarcene, Marco. Stanotte, se serve. Prima che la nebbia si prenda anche te.\"", next:'a2_marco3' },
+  a2_marco3: { type:'dialogue', speaker:'Marco', bg:'casa-marco', text:"\"E mio padre?\" Marco scuote la testa, la voce tesa. \"Non posso lasciarlo qui a dimenticare da solo.\"", next:'a2_marco4' },
+  a2_marco4: { type:'dialogue', speaker:'Elena', bg:'casa-marco', text:"\"Non possiamo salvare tutti, Marco. Ma possiamo salvarci.\"", next:'a2_marco5' },
+  a2_marco5: { type:'narration', bg:'casa-marco', text:"Lui resta in silenzio a lungo, gli occhi fissi sulla porta chiusa della stanza di suo padre. Quando parla di nuovo, la sua voce è quella di chi ha già perso qualcosa, molto prima di questa notte.", next:'a2_marco6' },
+  a2_marco6: { type:'dialogue', speaker:'Marco', bg:'casa-marco', text:"\"Va bene,\" dice infine. \"Proviamoci. Ma se scopriamo che non c'è via d'uscita da questo posto, promettimi che affronterai quella cosa, qualunque cosa sia — invece di restare qui ad aspettare che ci dimentichi entrambi.\"", next:'a2_marco7' },
+  a2_marco7: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Escono insieme nella notte, verso la strada che un tempo portava fuori da Fosca. Ma la nebbia, quella notte, sembra più fitta di quanto la memoria di Elena ricordi — come se sapesse già cosa stanno per tentare.", next:'a2_conv2' },
+
+  /* --- convergenza e chiusura del Capitolo 2 --- */
+  a2_conv2: { type:'narration', bg:'house-int', fogIntense:true, text:(f) => {
+            const base = "Qualunque sia la strada scelta, quella notte succede qualcosa che Elena non dimenticherà facilmente — non ancora, almeno.";
+            if(f && f.ritual === 'now'){ return base + " Il prezzo pagato per una risposta le pesa addosso più di quanto si aspettasse — e per la prima volta si chiede cosa altro sarebbe disposta a dimenticare, pur di capire."; }
+            if(f && f.ritual === 'marco'){ return base + " Il tentativo di fuga, riuscito o no, le ha almeno restituito una certezza: non è più sola contro la nebbia."; }
+            return base;
+          }, next:'a2_32' },
+  a2_32: { type:'narration', bg:'house-int', fogIntense:true, text:"Rientrata nella casa di Ada, Elena chiude la porta alle sue spalle e si appoggia con la schiena al legno, il cuore che rallenta appena. È allora che lo sente.", next:'a2_33' },
+  a2_33: { type:'narration', bg:'house-int', fogIntense:true, text:"Due colpi, netti, distanziati esattamente dallo stesso identico intervallo di tempo, contro la porta alle sue spalle. Non c'è nessuno, fuori, quando la apre. Solo nebbia — più fitta di quanto l'abbia mai vista.", next:'end_act2' },
+
+  /* ============ CAPITOLO 3 — Ciò che la Nebbia Ricorda ============ */
+  a3_01: { type:'narration', bg:'house-int', chapter:"Capitolo 3 — Ciò che la Nebbia Ricorda", fogIntense:true, text:"Elena spalanca la porta aspettandosi qualcuno — o nessuno. Trova solo nebbia, immobile sulla soglia come se stesse aspettando un invito. Questa volta, però, non si ritira quando lei fa un passo indietro.", next:'a3_02' },
+  a3_02: { type:'narration', bg:'house-int', fogIntense:true, text:"Cerca di richiudere la porta, ma la nebbia è già dentro, si arrotola bassa intorno alle sue caviglie — densa come non dovrebbe essere possibile, in una stanza chiusa.", next:'a3_03' },
+  a3_03: { type:'narration', bg:'house-int', fogIntense:true, text:"Le candele si spengono una dopo l'altra lungo il corridoio. Non per il vento — non c'è vento — ma per qualcosa che si avvicina, spegnendole man mano che passa.", next:'a3_04' },
+  a3_04: { type:'narration', bg:'house-int', fogIntense:true, text:"Nella nebbia che ormai riempie l'ingresso, qualcosa prende forma. Una sagoma alta, familiare in un modo che le stringe il petto prima ancora che la mente riesca a metterla a fuoco.", next:'a3_05' },
+  a3_05: { type:'dialogue', speaker:'Una Sagoma Nella Nebbia', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Elena,\" dice una voce che sembra arrivare da due punti diversi della stanza, nello stesso momento — una più giovane, una più vecchia di quanto dovrebbe essere possibile.", next:'a3_06' },
+  a3_06: { type:'dialogue', speaker:'Elena', bg:'house-int', fogIntense:true, text:"\"...Nonna?\" La parola le esce a fatica, poco più di un soffio.", next:'a3_07' },
+  a3_07: { type:'narration', bg:'house-int', fogIntense:true, text:"La sagoma avanza abbastanza da entrare nella debole luce rimasta. È Ada — più vecchia di come appare nelle fotografie in soffitta, ma con gli occhi sbagliati: troppo fermi, troppo pazienti, come qualcuno che osserva da dietro una finestra familiare.", next:'a3_08' },
+  a3_08: { type:'dialogue', speaker:'Ada (?)', bg:'house-int', fogIntense:true, effect:'whisper', text:(f) => {
+            const base = `<em>"Hai trovato il diario,"</em> dice la voce, con un affetto che sembra vero e falso insieme.`;
+            if(f && f.ritual === 'now'){ return base + ` <em>"E hai fatto la domanda giusta, alla voce sbagliata. Lo so, perché quella voce ero io."</em>`; }
+            if(f && f.ritual === 'marco'){ return base + ` <em>"E hai provato a scappare. Nessuno ci è mai riuscito, tesoro. Nemmeno io, alla fine."</em>`; }
+            return base + ` <em>"Ma non sei ancora pronta a capire tutto quello che ha da dirti."</em>`;
+          }, next:'a3_09' },
+  a3_09: { type:'narration', bg:'house-int', fogIntense:true, text:"Elena resta immobile, incapace di decidere se quella davanti a lei sia davvero sua nonna, o soltanto qualcosa che ne indossa la forma con una cura quasi perfetta.", next:'end_act3_checkpoint1' },
+  a3_10: { type:'dialogue', speaker:'Ada (?)', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Non sono un mostro, Elena,\" dice, come se le leggesse il pensiero. \"Sono quello che resta quando un intero paese decide, una generazione dopo l'altra, di seppellire il proprio dolore invece di affrontarlo.\"", next:'a3_11' },
+  a3_11: { type:'dialogue', speaker:'Ada (?)', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Ogni lutto mai pianto fino in fondo, ogni nome mai detto ad alta voce, ogni ricordo che qualcuno ha scelto di lasciar andare — è diventato parte di me. Per trent'anni. Sono più reale, ormai, delle persone che dimentico.\"", next:'a3_12' },
+  a3_12: { type:'dialogue', speaker:'Elena', bg:'house-int', fogIntense:true, text:"\"Allora tu... sei davvero lei? Sei mia nonna?\"", next:'a3_13' },
+  a3_13: { type:'dialogue', speaker:'Ada (?)', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Una parte di me lo è ancora,\" risponde, e per un istante la voce suona quasi umana. \"Abbastanza per scriverti quella lettera. Abbastanza per essere qui, stanotte, invece di essere già del tutto... altro.\"", next:'a3_14' },
+  a3_14: { type:'narration', bg:'house-int', fogIntense:true, effect:'glitch', text:"Per un istante, la sua immagine vacilla — come un riflesso nell'acqua che qualcuno ha appena toccato. Sotto il volto di Ada, per una frazione di secondo, Elena crede di intravedere qualcos'altro: tutti i volti del paese insieme, e nessuno.", next:'a3_15' },
+  a3_15: { type:'dialogue', speaker:'Ada (?)', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Non ho molto tempo,\" dice infine. \"Nemmeno io so quanto ancora resterò... questo. Sono venuta a dirti l'unica cosa che conta davvero: quello che deciderai di fare adesso deciderà cosa resta di Fosca. E cosa resta di me.\"", next:'a3_16' },
+  a3_16: { type:'narration', bg:'house-int', fogIntense:true, text:"La sagoma inizia a ritirarsi, riassorbita lentamente nella nebbia da cui è emersa. Elena resta sola nell'ingresso buio, con il peso di una scelta che ancora non sa come affrontare.", next:'end_act3_checkpoint2' },
+
+  a3_17: { type:'narration', bg:'house-int', fogIntense:true, text:"Elena resta sola nell'ingresso, a fare i conti con tutto quello che sa ormai: il diario, la bambina scomparsa, il prezzo già pagato una volta, gli avvertimenti di Marco, le rassicurazioni di Don Basilio. Ogni pezzo, messo accanto agli altri, disegna una scelta che non può più rimandare.", next:'a3_18' },
+  a3_18: { type:'narration', bg:'house-ext', showSkyline:true, fogIntense:true, text:"Esce sulla soglia. La nebbia ha inghiottito ogni cosa: i tetti, la piazza, persino la strada che un tempo portava fuori da Fosca. Questa notte, si rende conto, potrebbe essere l'ultima in cui una scelta è ancora possibile.", next:'a3_19' },
+  a3_19: { type:'dialogue', speaker:'Elena (pensiero)', bg:'house-ext', showSkyline:true, fogIntense:true, text:"<em>Posso restare e provare a salvarla. O posso correre, finché le gambe me lo permettono, e portare via chi posso.</em> Non c'è una terza strada, stanotte.", next:'a3_choiceFinal' },
+
+  a3_choiceFinal: { type:'choice', bg:'house-ext', showSkyline:true, fogIntense:true, text:"Cosa decide di fare Elena?", options:[
+            { label:"Affrontare la Nebbia, per provare a salvare Ada.", next:'a3_confront1', flag:{approach:'confront'} },
+            { label:"Correre da Marco e fuggire finché è possibile.", next:'a3_flee1', flag:{approach:'flee'} }
+          ] },
+
+  /* --- ramo: affrontare --- */
+  a3_confront1: { type:'narration', bg:'house-int', fogIntense:true, text:"Invece di aspettare che la sagoma si dissolva del tutto, Elena fa un passo avanti — dentro la nebbia stessa, dove fino a un istante prima c'era soltanto aria vuota.", next:'a3_confront2' },
+  a3_confront2: { type:'dialogue', speaker:'Elena', bg:'house-int', fogIntense:true, text:"\"Ada,\" dice, usando il suo nome per la prima volta da quando è tornata a Fosca. \"Non voglio dimenticarti. E non voglio che tu dimentichi te stessa.\"", next:'a3_confront3' },
+  a3_confront3: { type:'narration', bg:'house-int', fogIntense:true, text:"Per un lungo istante, nulla si muove. Poi qualcosa, dentro la nebbia, sembra vacillare — come se nessuno, in trent'anni, avesse mai scelto di restare invece che lasciar perdere.", next:(f) => (f && f.trust === 'marco') ? 'a3_vero1' : 'a3_cattivo1' },
+
+  /* --- FINALE VERO (trust: marco) --- */
+  a3_vero1: { type:'narration', bg:'house-int', fogIntense:true, text:"Il volto di Ada si fa più nitido, non più sfuggente. Per la prima volta sembra guardare davvero Elena, e non semplicemente attraverso di lei.", next:'a3_vero2' },
+  a3_vero2: { type:'dialogue', speaker:'Ada', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Nessuno,\" dice, con una voce che ormai sembra soltanto sua, \"mi ha mai chiesto di restare. Solo di smettere di soffrire.\"", next:'a3_vero3' },
+  a3_vero3: { type:'dialogue', speaker:'Elena', bg:'house-int', fogIntense:true, text:"\"Io non voglio che tu smetta di soffrire dimenticando,\" risponde Elena. \"Voglio ricordarti io, per te — finché non riuscirai più a farlo da sola.\"", next:'a3_vero4' },
+  a3_vero4: { type:'narration', bg:'house-ext', showSkyline:true, fogIntense:true, text:"Fuori, per la prima volta in trent'anni, la nebbia comincia a ritirarsi. Non tutta, non subito — ma abbastanza perché, tra le case, si intravedano di nuovo le stelle.", next:'a3_vero5' },
+  a3_vero5: { type:'narration', bg:'village', showSkyline:true, text:"Marco la raggiunge di corsa, senza fiato, e insieme restano a guardare Fosca respirare per la prima volta da quando erano bambini. Ada non è tornata quella che era. Ma non è più sola, e nemmeno loro lo sono.", next:'end_game_vero' },
+
+  /* --- FINALE CATTIVO (trust: basilio) --- */
+  a3_cattivo1: { type:'narration', bg:'house-int', fogIntense:true, text:"Le sue parole si perdono nella nebbia senza lasciare traccia, come gettate in un pozzo troppo profondo perché ne torni mai un'eco.", next:'a3_cattivo2' },
+  a3_cattivo2: { type:'dialogue', speaker:'???', bg:'house-int', fogIntense:true, effect:'whisper', text:"\"Va tutto bene,\" dice una voce — forse la sua, forse quella di Don Basilio, forse la stessa voce da sempre. \"Il dolore finisce. Lascialo andare.\"", next:'a3_cattivo3' },
+  a3_cattivo3: { type:'narration', bg:'house-int', fogIntense:true, text:"Ed è così semplice, in quel momento, lasciarsi andare. Così terribilmente semplice, dopo tutto quello che ha attraversato per arrivare fin qui.", next:'a3_cattivo4' },
+  a3_cattivo4: { type:'narration', bg:'house-int', fogIntense:true, text:"Le gambe cedono piano, non per paura ma per stanchezza — la stessa stanchezza che ha visto negli occhi di mezzo paese. L'idea di resistere ancora comincia a sembrarle, per la prima volta, inutile.", next:'a3_cattivo5' },
+  a3_cattivo5: { type:'narration', bg:'house-int', fogIntense:true, text:"Elena chiude gli occhi, e quando prova a fermarsi un istante a pensare al proprio nome, trova la prima lettera. Poi la seconda. Poi—", next:'end_game_cattivo' },
+
+  /* --- ramo: fuggire --- */
+  a3_flee1: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Elena si volta e corre, lontano dalla sagoma che si sta già dissolvendo, dritta verso casa di Marco: non c'è più tempo per esitare.", next:'a3_flee2' },
+  a3_flee2: { type:'dialogue', speaker:'Marco', bg:'casa-marco', text:"\"Ora?\" chiede lui, gli occhi sgranati, mentre lei lo trascina quasi fuori dalla porta. \"Va bene. Ora.\"", next:'a3_flee3' },
+  a3_flee3: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Corrono insieme verso la vecchia strada, quella interrotta dalla frana trent'anni fa — l'unica via che Fosca abbia mai avuto verso il resto del mondo.", next:(f) => (f && f.ritual === 'marco') ? 'a3_buono1' : 'a3_amaro1' },
+
+  /* --- FINALE BUONO (ritual: marco) --- */
+  a3_buono1: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Conoscono già questa strada: l'avevano percorsa insieme, una notte, prima di tornare indietro per paura. Questa volta non si fermano.", next:'a3_buono2' },
+  a3_buono2: { type:'narration', bg:'house-ext', showSkyline:true, fogIntense:true, text:"Il padre di Marco resta a Fosca — una scelta che pesa quanto la nebbia stessa, ma che Marco ha già fatto una volta, in silenzio, prima ancora di questa notte.", next:'a3_buono3' },
+  a3_buono3: { type:'narration', bg:'house-ext', showSkyline:true, text:"Raggiungono il crinale oltre la frana proprio mentre il cielo comincia a schiarirsi. Dietro di loro, Fosca è già inghiottita di nuovo, come se non li avesse mai lasciati andare del tutto.", next:'a3_buono4' },
+  a3_buono4: { type:'narration', bg:'house-ext', showSkyline:true, text:"Elena stringe in tasca le pagine del diario di Ada — l'unica prova che porterà via da qui. Non ha salvato sua nonna. Ma ha salvato sé stessa, e Marco. Per ora, deve bastare.", next:'end_game_buono' },
+
+  /* --- FINALE AMARO (ritual: now) --- */
+  a3_amaro1: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Ma è la prima volta che tentano davvero questa strada, e la nebbia sembra saperlo: la vecchia via si piega su sé stessa, li riporta sempre allo stesso incrocio, per quanto camminino.", next:'a3_amaro2' },
+  a3_amaro2: { type:'dialogue', speaker:'Marco', bg:'village', showSkyline:true, fogIntense:true, text:"\"Non... non capisco,\" ansima lui, guardandosi intorno, la voce che comincia a incrinarsi. \"Siamo già passati di qui. Tre volte.\"", next:'a3_amaro3' },
+  a3_amaro3: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Esausta, Elena si ferma. In tasca sente ancora il foglio piegato del rito — non per parlare con la Nebbia, questa volta, ma per chiederle di prendersi qualcos'altro. Il suo dolore, per esempio.", next:'a3_amaro4' },
+  a3_amaro4: { type:'dialogue', speaker:'Elena (pensiero)', bg:'village', showSkyline:true, fogIntense:true, text:"<em>Se non posso scappare da questo posto, forse posso almeno smettere di sentirne il peso.</em> È un pensiero che fa più paura di qualunque nebbia.", next:'a3_amaro5' },
+  a3_amaro5: { type:'narration', bg:'village', showSkyline:true, fogIntense:true, text:"Quando riapre gli occhi, il dolore per suo padre — quello che l'aveva riportata a Fosca, quello che portava con sé da diciassette anni — non c'è più. Al suo posto, soltanto una quiete che non sa più distinguere dalla pace.", next:'end_game_amaro' }
+};
+
+/* ---------------- persistent storage (Claude artifact storage when available, localStorage everywhere else) ---------------- */
+function hasArtifactStorage(){
+  return typeof window !== 'undefined' && window.storage && typeof window.storage.set === 'function' && typeof window.storage.get === 'function';
+}
+async function storageSet(key, value){
+  if(hasArtifactStorage()){
+    try{ await window.storage.set(key, value, false); return; }catch(e){ /* fall through to localStorage */ }
+  }
+  try{ localStorage.setItem(key, value); }catch(e){ /* storage unavailable */ }
+}
+async function storageGet(key){
+  if(hasArtifactStorage()){
+    try{
+      const res = await window.storage.get(key, false);
+      return (res && res.value) ? res.value : null;
+    }catch(e){ /* fall through to localStorage */ }
+  }
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function storageDelete(key){
+  if(hasArtifactStorage()){
+    try{ await window.storage.delete(key, false); return; }catch(e){ /* fall through to localStorage */ }
+  }
+  try{ localStorage.removeItem(key); }catch(e){ /* nothing to remove */ }
+}
+
+const SAVE_SLOTS = 3;
+function slotKey(slot){ return 'fosca-save-slot' + slot; }
+
+async function saveProgress(nodeId, flagsObj){
+  const payload = JSON.stringify({node:nodeId, flags:flagsObj||{}});
+  await storageSet(slotKey(currentSlot || 1), payload);
+}
+async function loadProgress(slot){
+  const raw = await storageGet(slotKey(slot || currentSlot || 1));
+  if(raw){ try{ return JSON.parse(raw); }catch(e){ return null; } }
+  return null;
+}
+async function deleteProgress(slot){
+  await storageDelete(slotKey(slot));
+}
+async function migrateLegacySave(){
+  // players from before multi-slot saves had a single 'fosca-save' key — migrate it into slot 1 if slot 1 is empty
+  const legacy = await storageGet('fosca-save');
+  if(legacy){
+    const slot1 = await storageGet(slotKey(1));
+    if(!slot1){ await storageSet(slotKey(1), legacy); }
+    await storageDelete('fosca-save');
+  }
+}
+
+async function saveSettings(s){
+  await storageSet('fosca-settings', JSON.stringify(s));
+}
+async function loadSettings(){
+  const raw = await storageGet('fosca-settings');
+  if(raw){ try{ return JSON.parse(raw); }catch(e){ return null; } }
+  return null;
+}
+
+const ENDINGS_DEFAULT = { vero:false, buono:false, amaro:false, cattivo:false };
+async function saveEndings(e){
+  await storageSet('fosca-endings', JSON.stringify(e));
+}
+async function loadEndings(){
+  const raw = await storageGet('fosca-endings');
+  if(raw){ try{ return Object.assign({}, ENDINGS_DEFAULT, JSON.parse(raw)); }catch(e){ return Object.assign({}, ENDINGS_DEFAULT); } }
+  return Object.assign({}, ENDINGS_DEFAULT);
+}
+
+/* ---------------- procedural ambient audio (Web Audio API — no external files) ---------------- */
+let audioCtx = null;
+let audioNodes = null;
+
+function ensureAudio(){
+  if(!audioCtx){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      audioCtx = new AC();
+      buildAudioGraph();
+    }catch(e){ audioCtx = null; return; }
+  }
+  if(audioCtx && audioCtx.state === 'suspended'){
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function buildAudioGraph(){
+  const ctx = audioCtx;
+  if(!ctx) return;
+
+  const musicGain = ctx.createGain();
+  musicGain.gain.value = (settings.music/100) * 0.16;
+  musicGain.connect(ctx.destination);
+
+  const sfxGain = ctx.createGain();
+  sfxGain.gain.value = (settings.sfx/100) * 0.14;
+  sfxGain.connect(ctx.destination);
+
+  // low drone: two barely-detuned oscillators create a slow, uneasy beating
+  const osc1 = ctx.createOscillator(); osc1.type = 'sine'; osc1.frequency.value = 55;
+  const osc2 = ctx.createOscillator(); osc2.type = 'sine'; osc2.frequency.value = 58.5;
+  const droneGain = ctx.createGain(); droneGain.gain.value = 1;
+  osc1.connect(droneGain); osc2.connect(droneGain); droneGain.connect(musicGain);
+  osc1.start(); osc2.start();
+
+  const droneLfo = ctx.createOscillator(); droneLfo.type = 'sine'; droneLfo.frequency.value = 0.08;
+  const droneLfoGain = ctx.createGain(); droneLfoGain.gain.value = 0.35;
+  droneLfo.connect(droneLfoGain); droneLfoGain.connect(droneGain.gain);
+  droneLfo.start();
+
+  // wind / fog noise: filtered noise buffer, slowly modulated cutoff
+  const bufferSize = 2 * ctx.sampleRate;
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const out = noiseBuffer.getChannelData(0);
+  for(let i = 0; i < bufferSize; i++){ out[i] = Math.random() * 2 - 1; }
+  const noiseSource = ctx.createBufferSource();
+  noiseSource.buffer = noiseBuffer;
+  noiseSource.loop = true;
+
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'lowpass';
+  noiseFilter.frequency.value = 400;
+  noiseFilter.Q.value = 0.7;
+
+  const noiseLfo = ctx.createOscillator(); noiseLfo.type = 'sine'; noiseLfo.frequency.value = 0.05;
+  const noiseLfoGain = ctx.createGain(); noiseLfoGain.gain.value = 180;
+  noiseLfo.connect(noiseLfoGain); noiseLfoGain.connect(noiseFilter.frequency);
+  noiseLfo.start();
+
+  noiseSource.connect(noiseFilter);
+  noiseFilter.connect(sfxGain);
+  noiseSource.start();
+
+  audioNodes = { musicGain, sfxGain, noiseFilter, droneGain };
+}
+
+function setAudioVolumes(){
+  if(!audioCtx || !audioNodes) return;
+  audioNodes.musicGain.gain.setTargetAtTime((settings.music/100) * 0.16, audioCtx.currentTime, 0.3);
+  audioNodes.sfxGain.gain.setTargetAtTime((settings.sfx/100) * 0.14, audioCtx.currentTime, 0.3);
+}
+
+function setAmbienceIntensity(intense){
+  if(!audioCtx || !audioNodes) return;
+  const target = intense ? 700 : 400;
+  audioNodes.noiseFilter.frequency.setTargetAtTime(target, audioCtx.currentTime, 1.5);
+}
+
+function playStinger(kind){
+  if(!audioCtx) return;
+  const ctx = audioCtx;
+  const now = ctx.currentTime;
+  const duration = kind === 'glitch' ? 0.3 : 2.2;
+  const bufferSize = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i = 0; i < bufferSize; i++){ data[i] = Math.random() * 2 - 1; }
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.frequency.value = kind === 'glitch' ? 1200 : 700;
+  filt.Q.value = kind === 'glitch' ? 4 : 1.2;
+
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  const vol = kind === 'glitch' ? (settings.sfx/100) * 0.25 : (settings.sfx/100) * 0.16;
+
+  src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+
+  if(kind === 'glitch'){
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  } else {
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.6);
+    gain.gain.linearRampToValueAtTime(0, now + duration);
+  }
+  src.start(now);
+  src.stop(now + duration);
+}
+
+/* ---------------- state ---------------- */
+let current = null;
+let awaitingChoice = false;
+let isTyping = false;
+let typeInterval = null;
+let typeTokens = [];
+let typeIdx = 0;
+let typeOut = '';
+let typeOnDoneCb = null;
+let settings = { music:70, sfx:80, textSpeed:'normale' };
+let flags = { trust:null, ritual:null, approach:null };
+let currentSlot = 1;
+let endingsUnlocked = Object.assign({}, ENDINGS_DEFAULT);
+
+/* ---------------- element refs ---------------- */
+const stage = document.getElementById('stage');
+const mainMenu = document.getElementById('mainMenu');
+const coverEnd = document.getElementById('coverEnd');
+const coverEndAct1 = document.getElementById('coverEndAct1');
+const coverCheckpoint = document.getElementById('coverCheckpoint');
+const coverCheckpoint2 = document.getElementById('coverCheckpoint2');
+const coverCheckpoint3 = document.getElementById('coverCheckpoint3');
+const coverEndAct2 = document.getElementById('coverEndAct2');
+const coverAct3Checkpoint1 = document.getElementById('coverAct3Checkpoint1');
+const coverAct3Checkpoint2 = document.getElementById('coverAct3Checkpoint2');
+const coverGameEnd = document.getElementById('coverGameEnd');
+const gameEndEyebrow = document.getElementById('gameEndEyebrow');
+const gameEndTitle = document.getElementById('gameEndTitle');
+const gameEndSub = document.getElementById('gameEndSub');
+const slotScreen = document.getElementById('slotScreen');
+const slotList = document.getElementById('slotList');
+const endingsGalleryScreen = document.getElementById('endingsGalleryScreen');
+const endingList = document.getElementById('endingList');
+const exitScreen = document.getElementById('exitScreen');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const settingsOverlay = document.getElementById('settingsOverlay');
+const textbox = document.getElementById('textbox');
+const speakerEl = document.getElementById('speaker');
+const storyText = document.getElementById('storyText');
+const continueHint = document.getElementById('continueHint');
+const choicesEl = document.getElementById('choices');
+const eyebrow = document.getElementById('eyebrow');
+const pauseBtn = document.getElementById('pauseBtn');
+const skyline = document.getElementById('skyline');
+const fogLayer = document.getElementById('fogLayer');
+const vignette = document.querySelector('.vignette');
+const candleFlicker = document.getElementById('candleFlicker');
+
+const playBtn = document.getElementById('playBtn');
+const endingsGalleryBtn = document.getElementById('endingsGalleryBtn');
+const slotBackBtn = document.getElementById('slotBackBtn');
+const endingsBackBtn = document.getElementById('endingsBackBtn');
+const settingsBtnMenu = document.getElementById('settingsBtnMenu');
+const exitBtnMenu = document.getElementById('exitBtnMenu');
+const replayBtn = document.getElementById('replayBtn');
+const endMenuBtn = document.getElementById('endMenuBtn');
+const continueAct1Btn = document.getElementById('continueAct1Btn');
+const replayAct1Btn = document.getElementById('replayAct1Btn');
+const endMenuAct1Btn = document.getElementById('endMenuAct1Btn');
+const continueAct2Btn = document.getElementById('continueAct2Btn');
+const replayCheckpointBtn = document.getElementById('replayCheckpointBtn');
+const endMenuCheckpointBtn = document.getElementById('endMenuCheckpointBtn');
+const continueBiancaBtn = document.getElementById('continueBiancaBtn');
+const replayBiancaBtn = document.getElementById('replayBiancaBtn');
+const endMenuBiancaBtn = document.getElementById('endMenuBiancaBtn');
+const continueRitualBtn = document.getElementById('continueRitualBtn');
+const replayRitualBtn = document.getElementById('replayRitualBtn');
+const endMenuRitualBtn = document.getElementById('endMenuRitualBtn');
+const continueChoiceBtn = document.getElementById('continueChoiceBtn');
+const replayFullAct2Btn = document.getElementById('replayFullAct2Btn');
+const endMenuFullAct2Btn = document.getElementById('endMenuFullAct2Btn');
+const continueAct3Btn = document.getElementById('continueAct3Btn');
+const replayAct3Checkpoint1Btn = document.getElementById('replayAct3Checkpoint1Btn');
+const endMenuAct3Checkpoint1Btn = document.getElementById('endMenuAct3Checkpoint1Btn');
+const continueAct3Part2Btn = document.getElementById('continueAct3Part2Btn');
+const replayAct3Checkpoint2Btn = document.getElementById('replayAct3Checkpoint2Btn');
+const endMenuAct3Checkpoint2Btn = document.getElementById('endMenuAct3Checkpoint2Btn');
+const continueAct3FinalBtn = document.getElementById('continueAct3FinalBtn');
+const restartGameBtn = document.getElementById('restartGameBtn');
+const endMenuGameEndBtn = document.getElementById('endMenuGameEndBtn');
+const exitCancelBtn = document.getElementById('exitCancelBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const settingsBtnPause = document.getElementById('settingsBtnPause');
+const mainMenuBtnPause = document.getElementById('mainMenuBtnPause');
+const exitBtnPause = document.getElementById('exitBtnPause');
+const settingsBackBtn = document.getElementById('settingsBackBtn');
+const musicRange = document.getElementById('musicRange');
+const sfxRange = document.getElementById('sfxRange');
+
+/* ---------------- typewriter ---------------- */
+function tokenize(html){
+  const tokens = []; let i = 0;
+  while(i < html.length){
+    if(html[i] === '<'){
+      const close = html.indexOf('>', i);
+      tokens.push({type:'tag', str: html.slice(i, close+1)});
+      i = close + 1;
+    } else {
+      tokens.push({type:'char', str: html[i]});
+      i++;
+    }
+  }
+  return tokens;
+}
+
+function stopTyping(){
+  if(typeInterval){ clearInterval(typeInterval); typeInterval = null; }
+  isTyping = false;
+}
+
+function finishTyping(){
+  if(typeInterval){ clearInterval(typeInterval); typeInterval = null; }
+  typeOut = typeTokens.map(t => t.str).join('');
+  storyText.innerHTML = typeOut;
+  isTyping = false;
+  const cb = typeOnDoneCb; typeOnDoneCb = null;
+  cb && cb();
+}
+
+function skipTyping(){ if(isTyping){ finishTyping(); } }
+
+function typeHTML(html, onDone){
+  stopTyping();
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduceMotion || settings.textSpeed === 'istantanea'){
+    storyText.innerHTML = html;
+    onDone && onDone();
+    return;
+  }
+  const speedMap = { lenta:16, normale:30, veloce:55 };
+  const cps = speedMap[settings.textSpeed] || 30;
+  const delay = 1000 / cps;
+  typeTokens = tokenize(html);
+  typeIdx = 0; typeOut = '';
+  typeOnDoneCb = onDone;
+  isTyping = true;
+  storyText.innerHTML = '';
+  typeInterval = setInterval(() => {
+    while(typeIdx < typeTokens.length && typeTokens[typeIdx].type === 'tag'){ typeOut += typeTokens[typeIdx].str; typeIdx++; }
+    if(typeIdx >= typeTokens.length){ finishTyping(); return; }
+    typeOut += typeTokens[typeIdx].str; typeIdx++;
+    storyText.innerHTML = typeOut;
+  }, delay);
+}
+
+/* ---------------- rendering ---------------- */
+function setBg(key){
+  document.querySelectorAll('.bg-layer').forEach(el => el.classList.toggle('active', el.dataset.bg === key));
+}
+
+function render(id){
+  current = id;
+  const node = nodes[id];
+  saveProgress(id, flags);
+
+  if(node.chapter){ eyebrow.textContent = node.chapter; }
+
+  setBg(node.bg);
+  skyline.classList.toggle('show', !!node.showSkyline);
+  fogLayer.classList.toggle('intense', !!node.fogIntense);
+  vignette.classList.toggle('intense', !!node.fogIntense);
+  setAmbienceIntensity(!!node.fogIntense);
+  const INTERIOR_BGS = ['house-int','soffitta','chiesa','casa-marco'];
+  candleFlicker.classList.toggle('active', INTERIOR_BGS.indexOf(node.bg) !== -1);
+
+  if(node.speaker){ speakerEl.textContent = node.speaker; speakerEl.classList.remove('hidden'); }
+  else{ speakerEl.classList.add('hidden'); }
+
+  continueHint.classList.add('hidden');
+  choicesEl.classList.add('hidden');
+  choicesEl.innerHTML = '';
+
+  if(node.effect === 'glitch'){
+    stage.classList.remove('glitch'); void stage.offsetWidth;
+    stage.classList.add('glitch');
+    setTimeout(() => stage.classList.remove('glitch'), 1500);
+    playStinger('glitch');
+  } else if(node.effect === 'whisper'){
+    stage.classList.remove('whisper'); void stage.offsetWidth;
+    stage.classList.add('whisper');
+    setTimeout(() => stage.classList.remove('whisper'), 2600);
+    playStinger('whisper');
+  }
+
+  const resolvedText = typeof node.text === 'function' ? node.text(flags) : node.text;
+
+  if(node.type === 'choice'){
+    awaitingChoice = false;
+    typeHTML(resolvedText, () => {
+      awaitingChoice = true;
+      choicesEl.classList.remove('hidden');
+      node.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = opt.label;
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          if(opt.flag){ Object.assign(flags, opt.flag); }
+          render(opt.next);
+        });
+        choicesEl.appendChild(btn);
+      });
+    });
+  } else {
+    awaitingChoice = false;
+    typeHTML(resolvedText, () => { continueHint.classList.remove('hidden'); });
+  }
+}
+
+function advance(){
+  const node = nodes[current];
+  const nextId = typeof node.next === 'function' ? node.next(flags) : node.next;
+  if(nextId === 'end_prologue'){ endPrologue(); }
+  else if(nextId === 'end_act1'){ endAct1(); }
+  else if(nextId === 'end_act2_checkpoint'){ endAct2Checkpoint(); }
+  else if(nextId === 'end_act2_checkpoint2'){ endAct2Checkpoint2(); }
+  else if(nextId === 'end_act2_checkpoint3'){ endAct2Checkpoint3(); }
+  else if(nextId === 'end_act2'){ endAct2(); }
+  else if(nextId === 'end_act3_checkpoint1'){ endAct3Checkpoint1(); }
+  else if(nextId === 'end_act3_checkpoint2'){ endAct3Checkpoint2(); }
+  else if(nextId === 'end_game_vero'){ endGame('vero'); }
+  else if(nextId === 'end_game_buono'){ endGame('buono'); }
+  else if(nextId === 'end_game_amaro'){ endGame('amaro'); }
+  else if(nextId === 'end_game_cattivo'){ endGame('cattivo'); }
+  else{ render(nextId); }
+}
+
+/* ---------------- screen flow ---------------- */
+function showGameUI(){
+  ensureAudio();
+  mainMenu.classList.add('hidden');
+  coverEnd.classList.add('hidden');
+  textbox.classList.remove('hidden');
+  eyebrow.classList.remove('hidden');
+  pauseBtn.classList.remove('hidden');
+}
+
+function startNewGame(){
+  flags = { trust:null, ritual:null, approach:null };
+  showGameUI();
+  eyebrow.textContent = "Prologo — L'Arrivo";
+  render('n1');
+}
+
+function startAct1(){
+  flags = { trust:null, ritual:null, approach:null };
+  showGameUI();
+  coverEnd.classList.add('hidden');
+  render('a1_01');
+}
+
+function startAct2(){
+  showGameUI();
+  coverEndAct1.classList.add('hidden');
+  coverCheckpoint.classList.add('hidden');
+  render('a2_01');
+}
+
+function startBiancaScene(){
+  showGameUI();
+  coverCheckpoint.classList.add('hidden');
+  coverCheckpoint2.classList.add('hidden');
+  render('a2_12');
+}
+
+function startRitualDiscovery(){
+  showGameUI();
+  coverCheckpoint2.classList.add('hidden');
+  coverCheckpoint3.classList.add('hidden');
+  render('a2_23');
+}
+
+function startFinalChoice(){
+  showGameUI();
+  coverCheckpoint3.classList.add('hidden');
+  coverEndAct2.classList.add('hidden');
+  render('a2_30');
+}
+
+function startAct3(){
+  showGameUI();
+  coverEndAct2.classList.add('hidden');
+  coverAct3Checkpoint1.classList.add('hidden');
+  render('a3_01');
+}
+
+function startAct3Part2(){
+  showGameUI();
+  coverAct3Checkpoint1.classList.add('hidden');
+  coverAct3Checkpoint2.classList.add('hidden');
+  render('a3_10');
+}
+
+function startAct3Final(){
+  showGameUI();
+  coverAct3Checkpoint2.classList.add('hidden');
+  coverGameEnd.classList.add('hidden');
+  render('a3_17');
+}
+
+const ENDING_CONTENT = {
+  vero:    { eyebrow:"Finale Vero",    title:"Il Ricordo Che Resta",           sub:"Elena ha spezzato il ciclo. La nebbia su Fosca, per la prima volta in trent'anni, si dirada." },
+  buono:   { eyebrow:"Finale Buono",   title:"Fuori Dalla Nebbia",             sub:"Elena e Marco sono salvi. Fosca resta com'è — e Ada resta nella nebbia." },
+  amaro:   { eyebrow:"Finale Amaro",   title:"Il Peso Che Non Volle Portare",  sub:"Elena ha scelto di dimenticare. Forse è pace. Forse è soltanto perdersi." },
+  cattivo: { eyebrow:"Finale Cattivo", title:"...",                            sub:"A volte, la pace più semplice è quella di scomparire senza accorgersene." }
+};
+
+function endGame(type){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  const content = ENDING_CONTENT[type] || ENDING_CONTENT.amaro;
+  gameEndEyebrow.textContent = content.eyebrow;
+  gameEndTitle.textContent = content.title;
+  gameEndSub.textContent = content.sub;
+  coverGameEnd.classList.remove('hidden');
+  saveProgress('end_game_' + type, flags);
+  endingsUnlocked[type] = true;
+  saveEndings(endingsUnlocked);
+}
+
+function routeToSavedNode(nodeId){
+  if(nodeId === 'end_prologue'){ endPrologue(); }
+  else if(nodeId === 'end_act1'){ endAct1(); }
+  else if(nodeId === 'end_act2_checkpoint'){ endAct2Checkpoint(); }
+  else if(nodeId === 'end_act2_checkpoint2'){ endAct2Checkpoint2(); }
+  else if(nodeId === 'end_act2_checkpoint3'){ endAct2Checkpoint3(); }
+  else if(nodeId === 'end_act2'){ endAct2(); }
+  else if(nodeId === 'end_act3_checkpoint1'){ endAct3Checkpoint1(); }
+  else if(nodeId === 'end_act3_checkpoint2'){ endAct3Checkpoint2(); }
+  else if(nodeId && nodeId.indexOf('end_game_') === 0){ endGame(nodeId.replace('end_game_','')); }
+  else{ render(nodeId); }
+}
+
+function newGameInSlot(slot){
+  ensureAudio();
+  currentSlot = slot;
+  flags = { trust:null, ritual:null, approach:null };
+  slotScreen.classList.add('hidden');
+  showGameUI();
+  eyebrow.textContent = "Prologo — L'Arrivo";
+  render('n1');
+}
+
+async function loadSlotAndPlay(slot){
+  ensureAudio();
+  currentSlot = slot;
+  const save = await loadProgress(slot);
+  if(!save) return;
+  flags = Object.assign({ trust:null, ritual:null, approach:null }, save.flags || {});
+  slotScreen.classList.add('hidden');
+  showGameUI();
+  routeToSavedNode(save.node);
+}
+
+function chapterLabelForNode(nodeId){
+  if(!nodeId) return 'Vuoto';
+  if(nodeId.indexOf('end_game_') === 0){
+    const names = { vero:'Finale Vero', buono:'Finale Buono', amaro:'Finale Amaro', cattivo:'Finale Cattivo' };
+    const type = nodeId.replace('end_game_','');
+    return 'Completato — ' + (names[type] || 'Finale');
+  }
+  if(nodeId === 'end_act3_checkpoint1' || nodeId === 'end_act3_checkpoint2' || nodeId.indexOf('a3_') === 0) return 'Capitolo 3 — Ciò che la Nebbia Ricorda';
+  if(nodeId === 'end_act2' || nodeId.indexOf('end_act2_checkpoint') === 0 || nodeId.indexOf('a2_') === 0) return 'Capitolo 2 — I Ricordi di Ada';
+  if(nodeId === 'end_act1' || nodeId.indexOf('a1_') === 0) return 'Capitolo 1 — Il Paese che Dimentica';
+  return "Prologo — L'Arrivo";
+}
+
+async function renderSlotScreen(){
+  slotList.innerHTML = '';
+  for(let i = 1; i <= SAVE_SLOTS; i++){
+    const save = await loadProgress(i);
+    const row = document.createElement('div');
+    row.className = 'slot-row';
+
+    const info = document.createElement('div');
+    const label = document.createElement('div');
+    label.className = 'slot-label';
+    label.textContent = 'Salvataggio ' + i;
+    const status = document.createElement('div');
+    status.className = 'slot-status';
+    status.textContent = save ? chapterLabelForNode(save.node) : 'Vuoto';
+    info.appendChild(label);
+    info.appendChild(status);
+
+    const actions = document.createElement('div');
+    actions.className = 'slot-actions';
+    if(save){
+      const loadBtn = document.createElement('button');
+      loadBtn.textContent = 'Continua';
+      loadBtn.addEventListener('click', () => loadSlotAndPlay(i));
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger';
+      delBtn.textContent = 'Elimina';
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await deleteProgress(i);
+        renderSlotScreen();
+      });
+      actions.appendChild(loadBtn);
+      actions.appendChild(delBtn);
+    } else {
+      const newBtn = document.createElement('button');
+      newBtn.textContent = 'Nuova Partita';
+      newBtn.addEventListener('click', () => newGameInSlot(i));
+      actions.appendChild(newBtn);
+    }
+
+    row.appendChild(info);
+    row.appendChild(actions);
+    slotList.appendChild(row);
+  }
+}
+
+const ENDINGS_INFO = {
+  vero:    { name:"Il Ricordo Che Resta",          desc:"Elena spezza il ciclo e convince Ada a farsi ricordare invece che dimenticare." },
+  buono:   { name:"Fuori Dalla Nebbia",             desc:"Elena e Marco fuggono da Fosca. Salvi, ma senza Ada." },
+  amaro:   { name:"Il Peso Che Non Volle Portare",  desc:"Elena sceglie di dimenticare il proprio dolore, e resta a Fosca." },
+  cattivo: { name:"???",                            desc:"Fidarsi ciecamente ha un prezzo, a Fosca." }
+};
+
+function renderEndingsGallery(){
+  endingList.innerHTML = '';
+  ['vero','buono','amaro','cattivo'].forEach(type => {
+    const unlocked = !!endingsUnlocked[type];
+    const card = document.createElement('div');
+    card.className = 'ending-card' + (unlocked ? '' : ' locked');
+    const kicker = document.createElement('div');
+    kicker.className = 'ending-card-title';
+    kicker.textContent = 'Finale ' + type.charAt(0).toUpperCase() + type.slice(1);
+    const name = document.createElement('div');
+    name.className = 'ending-card-name';
+    name.textContent = unlocked ? ENDINGS_INFO[type].name : '???';
+    const desc = document.createElement('div');
+    desc.className = 'ending-card-desc';
+    desc.textContent = unlocked ? ENDINGS_INFO[type].desc : 'Finale non ancora sbloccato.';
+    card.appendChild(kicker);
+    card.appendChild(name);
+    card.appendChild(desc);
+    endingList.appendChild(card);
+  });
+}
+
+function endPrologue(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverEnd.classList.remove('hidden');
+  saveProgress('end_prologue', flags);
+}
+
+function endAct1(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverEndAct1.classList.remove('hidden');
+  saveProgress('end_act1', flags);
+}
+
+function endAct2Checkpoint(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverCheckpoint.classList.remove('hidden');
+  saveProgress('end_act2_checkpoint', flags);
+}
+
+function endAct2Checkpoint2(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverCheckpoint2.classList.remove('hidden');
+  saveProgress('end_act2_checkpoint2', flags);
+}
+
+function endAct2Checkpoint3(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverCheckpoint3.classList.remove('hidden');
+  saveProgress('end_act2_checkpoint3', flags);
+}
+
+function endAct2(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverEndAct2.classList.remove('hidden');
+  saveProgress('end_act2', flags);
+}
+
+function endAct3Checkpoint1(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverAct3Checkpoint1.classList.remove('hidden');
+  saveProgress('end_act3_checkpoint1', flags);
+}
+
+function endAct3Checkpoint2(){
+  stopTyping();
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  coverAct3Checkpoint2.classList.remove('hidden');
+  saveProgress('end_act3_checkpoint2', flags);
+}
+
+async function goToMainMenu(){
+  stopTyping();
+  pauseOverlay.classList.add('hidden');
+  settingsOverlay.classList.add('hidden');
+  exitScreen.classList.add('hidden');
+  coverEnd.classList.add('hidden');
+  coverEndAct1.classList.add('hidden');
+  coverCheckpoint.classList.add('hidden');
+  coverCheckpoint2.classList.add('hidden');
+  coverCheckpoint3.classList.add('hidden');
+  coverEndAct2.classList.add('hidden');
+  coverAct3Checkpoint1.classList.add('hidden');
+  coverAct3Checkpoint2.classList.add('hidden');
+  coverGameEnd.classList.add('hidden');
+  slotScreen.classList.add('hidden');
+  endingsGalleryScreen.classList.add('hidden');
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  skyline.classList.remove('show');
+  fogLayer.classList.remove('intense');
+  vignette.classList.remove('intense');
+  setBg('road');
+  mainMenu.classList.remove('hidden');
+}
+
+function showExitScreen(){
+  pauseOverlay.classList.add('hidden');
+  settingsOverlay.classList.add('hidden');
+  mainMenu.classList.add('hidden');
+  textbox.classList.add('hidden');
+  eyebrow.classList.add('hidden');
+  pauseBtn.classList.add('hidden');
+  coverEnd.classList.add('hidden');
+  coverEndAct1.classList.add('hidden');
+  coverCheckpoint.classList.add('hidden');
+  coverCheckpoint2.classList.add('hidden');
+  coverCheckpoint3.classList.add('hidden');
+  coverEndAct2.classList.add('hidden');
+  coverAct3Checkpoint1.classList.add('hidden');
+  coverAct3Checkpoint2.classList.add('hidden');
+  coverGameEnd.classList.add('hidden');
+  slotScreen.classList.add('hidden');
+  endingsGalleryScreen.classList.add('hidden');
+  exitScreen.classList.remove('hidden');
+  try{ window.close(); }catch(e){}
+}
+
+/* ---------------- settings ---------------- */
+function applySettingsToUI(){
+  musicRange.value = settings.music;
+  sfxRange.value = settings.sfx;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', b.dataset.speed === settings.textSpeed));
+}
+
+function openSettings(){ applySettingsToUI(); settingsOverlay.classList.remove('hidden'); }
+
+/* ---------------- event wiring ---------------- */
+playBtn.addEventListener('click', async () => { mainMenu.classList.add('hidden'); await renderSlotScreen(); slotScreen.classList.remove('hidden'); });
+endingsGalleryBtn.addEventListener('click', () => { mainMenu.classList.add('hidden'); renderEndingsGallery(); endingsGalleryScreen.classList.remove('hidden'); });
+slotBackBtn.addEventListener('click', () => { slotScreen.classList.add('hidden'); mainMenu.classList.remove('hidden'); });
+endingsBackBtn.addEventListener('click', () => { endingsGalleryScreen.classList.add('hidden'); mainMenu.classList.remove('hidden'); });
+settingsBtnMenu.addEventListener('click', openSettings);
+exitBtnMenu.addEventListener('click', showExitScreen);
+
+replayBtn.addEventListener('click', startNewGame);
+endMenuBtn.addEventListener('click', goToMainMenu);
+exitCancelBtn.addEventListener('click', goToMainMenu);
+continueAct1Btn.addEventListener('click', startAct1);
+replayAct1Btn.addEventListener('click', startAct1);
+endMenuAct1Btn.addEventListener('click', goToMainMenu);
+continueAct2Btn.addEventListener('click', startAct2);
+replayCheckpointBtn.addEventListener('click', startAct2);
+endMenuCheckpointBtn.addEventListener('click', goToMainMenu);
+continueBiancaBtn.addEventListener('click', startBiancaScene);
+replayBiancaBtn.addEventListener('click', startBiancaScene);
+endMenuBiancaBtn.addEventListener('click', goToMainMenu);
+continueRitualBtn.addEventListener('click', startRitualDiscovery);
+replayRitualBtn.addEventListener('click', startRitualDiscovery);
+endMenuRitualBtn.addEventListener('click', goToMainMenu);
+continueChoiceBtn.addEventListener('click', startFinalChoice);
+replayFullAct2Btn.addEventListener('click', startAct2);
+endMenuFullAct2Btn.addEventListener('click', goToMainMenu);
+continueAct3Btn.addEventListener('click', startAct3);
+replayAct3Checkpoint1Btn.addEventListener('click', startAct3);
+endMenuAct3Checkpoint1Btn.addEventListener('click', goToMainMenu);
+continueAct3Part2Btn.addEventListener('click', startAct3Part2);
+replayAct3Checkpoint2Btn.addEventListener('click', startAct3Part2);
+endMenuAct3Checkpoint2Btn.addEventListener('click', goToMainMenu);
+continueAct3FinalBtn.addEventListener('click', startAct3Final);
+restartGameBtn.addEventListener('click', startNewGame);
+endMenuGameEndBtn.addEventListener('click', goToMainMenu);
+
+pauseBtn.addEventListener('click', e => { e.stopPropagation(); pauseOverlay.classList.remove('hidden'); });
+resumeBtn.addEventListener('click', () => pauseOverlay.classList.add('hidden'));
+settingsBtnPause.addEventListener('click', openSettings);
+mainMenuBtnPause.addEventListener('click', goToMainMenu);
+exitBtnPause.addEventListener('click', showExitScreen);
+
+settingsBackBtn.addEventListener('click', () => settingsOverlay.classList.add('hidden'));
+musicRange.addEventListener('input', () => { settings.music = +musicRange.value; saveSettings(settings); setAudioVolumes(); });
+sfxRange.addEventListener('input', () => { settings.sfx = +sfxRange.value; saveSettings(settings); setAudioVolumes(); });
+document.querySelectorAll('.speed-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    settings.textSpeed = b.dataset.speed;
+    document.querySelectorAll('.speed-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    saveSettings(settings);
+  });
+});
+
+textbox.addEventListener('click', () => {
+  if(!pauseOverlay.classList.contains('hidden') || !settingsOverlay.classList.contains('hidden')) return;
+  if(isTyping){ skipTyping(); return; }
+  if(awaitingChoice) return;
+  advance();
+});
+
+document.addEventListener('keydown', e => {
+  if(e.code === 'Escape'){
+    if(!settingsOverlay.classList.contains('hidden')){ settingsOverlay.classList.add('hidden'); }
+    else if(!pauseOverlay.classList.contains('hidden')){ pauseOverlay.classList.add('hidden'); }
+    else if(!textbox.classList.contains('hidden')){ pauseOverlay.classList.remove('hidden'); }
+    return;
+  }
+  if(e.code === 'Space' || e.code === 'Enter'){
+    if(!textbox.classList.contains('hidden') && pauseOverlay.classList.contains('hidden') && settingsOverlay.classList.contains('hidden')){
+      e.preventDefault();
+      if(isTyping){ skipTyping(); }
+      else if(!awaitingChoice){ advance(); }
+    }
+  }
+});
+
+/* ---------------- init ---------------- */
+async function init(){
+  const s = await loadSettings();
+  if(s){ settings = Object.assign(settings, s); }
+  applySettingsToUI();
+  await migrateLegacySave();
+  endingsUnlocked = await loadEndings();
+}
+init();
+</script>
+
+</body>
+</html>
