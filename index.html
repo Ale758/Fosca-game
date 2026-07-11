@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FOSCA</title>
+<title>FOSCA — Ciò che la Nebbia Ricorda</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a0908'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23e8e2d6' opacity='0.85'/%3E%3Cpath d='M6 40 Q20 34 34 40 T62 40 V64 H6 Z' fill='%238a9a94' opacity='0.55'/%3E%3Cpath d='M2 48 Q18 43 34 48 T64 48 V64 H2 Z' fill='%236b7a75' opacity='0.65'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +39,15 @@
   /* ---- backgrounds ---- */
   .bg-layer{ position:absolute; inset:0; opacity:0; transition:opacity 1.4s ease; }
   .bg-layer.active{ opacity:1; }
+  .fog-wisp{ position:absolute; border-radius:50%; pointer-events:none; filter:blur(18px);
+    background:radial-gradient(circle, rgba(138,154,148,0.22), transparent 70%); opacity:0.5; }
+  .fog-wisp.thin{ opacity:0.28; filter:blur(24px); }
+  .fog-wisp.w1{ width:60%; height:40%; left:-10%; bottom:0; animation:wispDriftA 26s ease-in-out infinite; }
+  .fog-wisp.w2{ width:50%; height:35%; right:-8%; bottom:5%; animation:wispDriftB 32s ease-in-out infinite; }
+  .fog-wisp.w3{ width:45%; height:30%; left:30%; top:10%; animation:wispDriftC 38s ease-in-out infinite; }
+  @keyframes wispDriftA{ 0%,100%{ transform:translateX(0) translateY(0); opacity:0.45; } 50%{ transform:translateX(6%) translateY(-4%); opacity:0.6; } }
+  @keyframes wispDriftB{ 0%,100%{ transform:translateX(0) translateY(0); opacity:0.4; } 50%{ transform:translateX(-7%) translateY(3%); opacity:0.55; } }
+  @keyframes wispDriftC{ 0%,100%{ transform:translateX(0) translateY(0); opacity:0.3; } 50%{ transform:translateX(5%) translateY(5%); opacity:0.42; } }
 
   .bg-road{
     background:radial-gradient(120% 60% at 50% 100%, rgba(138,154,148,0.18), transparent 60%),
@@ -95,6 +105,20 @@
   @keyframes flickerA{ 0%,100%{opacity:0.85;} 45%{opacity:1;} 60%{opacity:0.7;} 80%{opacity:0.95;} }
   @keyframes flickerB{ 0%,100%{filter:brightness(1);} 30%{filter:brightness(1.15);} 55%{filter:brightness(0.9);} 75%{filter:brightness(1.05);} }
 
+  .candle-widget{ position:absolute; left:50%; bottom:24vh; transform:translateX(-50%); z-index:6; cursor:pointer; text-align:center; }
+  .candle-widget.hidden{ display:none; }
+  .candle-flame{ opacity:0; transform-origin:30px 14px; transition:opacity .4s ease; }
+  .candle-widget.lit .candle-flame{ opacity:1; animation:flameFlicker 1.8s ease-in-out infinite; }
+  .candle-hint{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; color:var(--col-brass); opacity:0.75; margin-top:8px; animation:pulse 1.8s ease-in-out infinite; }
+  .candle-widget.lit .candle-hint{ display:none; }
+  @keyframes flameFlicker{ 0%,100%{ transform:scale(1) translateX(0); } 30%{ transform:scale(1.08,0.95) translateX(1px); } 60%{ transform:scale(0.92,1.05) translateX(-1px); } }
+
+  .map-pin circle{ fill:var(--col-fog); opacity:0.35; transition:all .4s ease; }
+  .map-pin.visited circle{ fill:var(--col-brass); opacity:0.9; }
+  .map-pin{ cursor:default; }
+  .map-label{ font-family:var(--font-mono); font-size:9px; letter-spacing:0.05em; fill:var(--col-fog); opacity:0.5; text-transform:uppercase; }
+  .map-pin.visited .map-label{ fill:var(--col-brass); opacity:0.9; }
+
   .slot-list{ display:flex; flex-direction:column; gap:14px; width:min(620px,92vw); margin-top:32px; }
   .slot-row{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
     border:1px solid rgba(166,138,82,0.35); padding:16px 20px; background:rgba(20,17,14,0.4); }
@@ -145,7 +169,15 @@
   .textbox{ position:absolute; left:50%; bottom:6vh; transform:translateX(-50%); width:min(900px,90vw);
     background:rgba(10,13,15,0.88); backdrop-filter:blur(2px); border-top:1px solid var(--col-brass);
     padding:26px 32px 22px; min-height:110px; cursor:pointer; }
-  .speaker{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--col-brass); margin-bottom:8px; display:block; }
+  .speaker-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .speaker-portrait{ width:26px; height:26px; flex:none; border-radius:50%; filter:blur(5px);
+    background:radial-gradient(circle, rgba(138,154,148,0.55), transparent 72%);
+    opacity:0.7; transition:opacity .5s ease; animation:portraitDrift 4.2s ease-in-out infinite; }
+  .speaker-portrait.is-entity{ filter:blur(6px); opacity:0.85; animation:portraitWaver 2.8s ease-in-out infinite; background:radial-gradient(circle, rgba(166,138,82,0.4), transparent 72%); }
+  .speaker-portrait.is-thought{ opacity:0.4; filter:blur(4px); }
+  @keyframes portraitDrift{ 0%,100%{ transform:scale(1); opacity:0.65; } 50%{ transform:scale(1.08); opacity:0.8; } }
+  @keyframes portraitWaver{ 0%,100%{ opacity:0.55; transform:translateX(0); } 50%{ opacity:0.7; transform:translateX(1px); } }
+  .speaker{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--col-brass); display:block; }
   .story-text{ font-family:var(--font-body); font-size:clamp(17px,2.1vw,21px); line-height:1.55; color:var(--col-bone); margin:0; min-height:1.6em; }
   .story-text em{ color:#cfc4a8; }
   .continue-hint{ position:absolute; right:20px; bottom:14px; font-family:var(--font-mono); font-size:11px; color:var(--col-brass); opacity:0.6; animation:pulse 1.8s ease-in-out infinite; }
@@ -160,7 +192,31 @@
   /* ---- cover-style screens (menu, end, exit) ---- */
   .cover{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     text-align:center; padding:32px 24px; z-index:10; overflow-y:auto;
-    background:radial-gradient(120% 70% at 50% 30%, rgba(138,154,148,0.08), transparent 60%), var(--col-void); }
+    background:radial-gradient(120% 70% at 50% 30%, rgba(138,154,148,0.08), transparent 60%), var(--col-void); transition:background 1.4s ease; }
+
+  #coverGameEnd.ending-vero{
+    background:radial-gradient(120% 90% at 50% 32%, rgba(230,190,110,0.24), transparent 60%),
+      radial-gradient(160% 100% at 50% 105%, rgba(166,138,82,0.16), transparent 70%), var(--col-void);
+  }
+  #coverGameEnd.ending-buono{
+    background:radial-gradient(120% 90% at 50% 18%, rgba(160,190,200,0.18), transparent 60%),
+      linear-gradient(180deg, #0d1416 0%, #141d1f 55%, #1b2422 100%);
+  }
+  #coverGameEnd.ending-amaro{
+    background:radial-gradient(120% 90% at 50% 50%, rgba(160,155,145,0.10), transparent 65%),
+      linear-gradient(180deg, #100e0c 0%, #17140f 55%, #1c1712 100%);
+    filter:saturate(0.7);
+  }
+  #coverGameEnd.ending-cattivo{
+    background:radial-gradient(130% 100% at 50% 50%, rgba(120,40,35,0.20), transparent 55%), var(--col-void);
+  }
+  #coverGameEnd.ending-cattivo .cover-title{ animation:cattivoGlitch 3.2s ease-in-out infinite; }
+  @keyframes cattivoGlitch{
+    0%,92%,100%{ opacity:1; transform:translateX(0); text-shadow:none; }
+    93%{ opacity:0.7; transform:translateX(-2px); text-shadow:2px 0 rgba(150,60,50,0.5), -2px 0 rgba(60,80,80,0.4); }
+    95%{ opacity:1; transform:translateX(1px); text-shadow:none; }
+    97%{ opacity:0.8; transform:translateX(0); text-shadow:1px 0 rgba(150,60,50,0.4); }
+  }
   .cover-eyebrow{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.3em; color:var(--col-brass); text-transform:uppercase; margin-bottom:18px; opacity:0.8; }
   .cover-title{ font-family:var(--font-display); font-weight:700; letter-spacing:0.16em; font-size:clamp(46px,9vw,88px); color:var(--col-bone); margin:0; text-shadow:0 0 40px rgba(138,154,148,0.15); }
   .cover-sub{ font-family:var(--font-body); font-style:italic; font-size:clamp(16px,2vw,20px); color:#b9ada0; margin-top:14px; }
@@ -183,6 +239,7 @@
   .overlay{ position:absolute; inset:0; background:rgba(6,8,9,0.92); display:flex; align-items:center; justify-content:center; padding:20px; }
   #pauseOverlay{ z-index:15; }
   #settingsOverlay{ z-index:25; }
+  #mapOverlay{ z-index:25; }
   .panel{ width:min(440px,92vw); background:var(--col-void); border:1px solid rgba(166,138,82,0.35); padding:34px 30px; max-height:90vh; overflow-y:auto; }
   .panel h2{ font-family:var(--font-display); font-size:21px; letter-spacing:0.08em; color:var(--col-bone); margin:0 0 26px; text-transform:uppercase; text-align:center; }
 
@@ -209,13 +266,27 @@
 
 <div class="stage" id="stage">
 
-  <div class="bg-layer bg-road active" data-bg="road"></div>
-  <div class="bg-layer bg-village" data-bg="village"></div>
-  <div class="bg-layer bg-house-ext" data-bg="house-ext"></div>
-  <div class="bg-layer bg-house-int" data-bg="house-int"></div>
-  <div class="bg-layer bg-chiesa" data-bg="chiesa"></div>
-  <div class="bg-layer bg-casa-marco" data-bg="casa-marco"></div>
-  <div class="bg-layer bg-soffitta" data-bg="soffitta"></div>
+  <div class="bg-layer bg-road active" data-bg="road">
+    <div class="fog-wisp w1"></div><div class="fog-wisp w2"></div>
+  </div>
+  <div class="bg-layer bg-village" data-bg="village">
+    <div class="fog-wisp w1"></div><div class="fog-wisp w3"></div>
+  </div>
+  <div class="bg-layer bg-house-ext" data-bg="house-ext">
+    <div class="fog-wisp w2"></div><div class="fog-wisp w3"></div>
+  </div>
+  <div class="bg-layer bg-house-int" data-bg="house-int">
+    <div class="fog-wisp w1 thin"></div>
+  </div>
+  <div class="bg-layer bg-chiesa" data-bg="chiesa">
+    <div class="fog-wisp w2 thin"></div><div class="fog-wisp w3 thin"></div>
+  </div>
+  <div class="bg-layer bg-casa-marco" data-bg="casa-marco">
+    <div class="fog-wisp w1 thin"></div>
+  </div>
+  <div class="bg-layer bg-soffitta" data-bg="soffitta">
+    <div class="fog-wisp w3 thin"></div>
+  </div>
 
   <div class="skyline" id="skyline"></div>
   <div class="fog-layer" id="fogLayer">
@@ -225,13 +296,35 @@
   </div>
   <div class="grain"></div>
   <div class="candle-flicker" id="candleFlicker"></div>
+  <div class="candle-widget hidden" id="candleWidget">
+    <svg viewBox="0 0 60 100" width="60" height="100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="24" y="30" width="12" height="60" rx="3" fill="#d8cba8" opacity="0.9"/>
+      <rect x="24" y="30" width="12" height="60" rx="3" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+      <line x1="30" y1="30" x2="30" y2="22" stroke="#3a3226" stroke-width="2"/>
+      <g class="candle-flame">
+        <ellipse cx="30" cy="14" rx="6" ry="10" fill="#f2a545"/>
+        <ellipse cx="30" cy="16" rx="3" ry="6" fill="#fbe08a"/>
+      </g>
+    </svg>
+    <div class="candle-hint">Clicca per accendere la candela</div>
+  </div>
   <div class="vignette"></div>
 
   <div class="eyebrow hidden" id="eyebrow">Prologo — L'Arrivo</div>
   <button class="pause-btn hidden" id="pauseBtn">☰ Menu</button>
 
   <!-- MAIN MENU -->
-  <div class="cover" id="mainMenu">
+  <!-- AVVISO CONTENUTI -->
+  <div class="cover" id="contentWarningScreen">
+    <div class="cover-eyebrow">Prima di iniziare</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Avviso Contenuti</h1>
+    <p class="cover-sub" style="max-width:520px;">FOSCA è un horror psicologico che tratta temi di lutto, perdita della memoria, dissociazione e isolamento. La narrazione affronta la morte di persone care e la tentazione di dimenticare il dolore piuttosto che affrontarlo.</p>
+    <div style="margin-top:32px;">
+      <button class="menu-btn" id="contentWarningContinueBtn">Ho capito, continua</button>
+    </div>
+  </div>
+
+  <div class="cover hidden" id="mainMenu">
     <div class="cover-eyebrow">Visual Novel Horror</div>
     <h1 class="cover-title">FOSCA</h1>
     <p class="cover-sub">Ciò che la nebbia ricorda</p>
@@ -239,7 +332,18 @@
       <button class="menu-btn" id="playBtn">Gioca</button>
       <button class="menu-btn" id="endingsGalleryBtn">Galleria Finali</button>
       <button class="menu-btn" id="settingsBtnMenu">Impostazioni</button>
+      <button class="menu-btn" id="creditsBtnMenu">Crediti</button>
       <button class="menu-btn" id="exitBtnMenu">Esci dal Gioco</button>
+    </div>
+  </div>
+
+  <!-- CREDITI -->
+  <div class="cover hidden" id="creditsScreen">
+    <div class="cover-eyebrow">Fosca</div>
+    <h1 class="cover-title" style="font-size:clamp(28px,4.6vw,42px);">Crediti</h1>
+    <p class="cover-sub" style="max-width:520px;">Una visual novel horror scritta e sviluppata in proprio.<br><br>Storia, testi e codice: opera dell'autore.<br>Audio ambientale generato proceduralmente via Web Audio API — nessun asset esterno.<br><br>Grazie per aver esplorato Fosca fino in fondo alla nebbia.</p>
+    <div style="margin-top:32px;">
+      <button class="replay-btn" id="creditsBackBtn">Indietro</button>
     </div>
   </div>
 
@@ -385,9 +489,25 @@
       <h2>Pausa</h2>
       <div class="menu-list" style="margin:0 auto;">
         <button class="menu-btn" id="resumeBtn">Riprendi</button>
+        <button class="menu-btn" id="mapBtnPause">Mappa di Fosca</button>
         <button class="menu-btn" id="settingsBtnPause">Impostazioni</button>
         <button class="menu-btn" id="mainMenuBtnPause">Torna al Menu Principale</button>
         <button class="menu-btn" id="exitBtnPause">Esci dal Gioco</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAPPA DI FOSCA -->
+  <div class="overlay hidden" id="mapOverlay">
+    <div class="panel" style="text-align:center; max-width:520px;">
+      <h2>Mappa di Fosca</h2>
+      <svg viewBox="0 0 300 260" width="100%" height="260" style="max-width:420px;">
+        <path d="M150 120 L70 60 M150 120 L230 70 M150 120 L150 210" stroke="var(--col-fog)" stroke-width="1" stroke-dasharray="3 4" opacity="0.4" fill="none"/>
+        <g id="mapLocationsGroup"></g>
+      </svg>
+      <p class="menu-hint" style="margin-top:10px;">I luoghi non ancora visitati restano nascosti nella nebbia.</p>
+      <div class="menu-list" style="margin:16px auto 0;">
+        <button class="menu-btn" id="mapBackBtn">Chiudi</button>
       </div>
     </div>
   </div>
@@ -420,7 +540,10 @@
 
   <!-- IN-GAME TEXTBOX -->
   <div class="textbox hidden" id="textbox">
-    <span class="speaker hidden" id="speaker"></span>
+    <div class="speaker-row hidden" id="speakerRow">
+      <div class="speaker-portrait" id="speakerPortrait"></div>
+      <span class="speaker" id="speaker"></span>
+    </div>
     <p class="story-text" id="storyText"></p>
     <div class="continue-hint hidden" id="continueHint">avanti ▸</div>
     <div class="choices hidden" id="choices"></div>
@@ -556,7 +679,8 @@ const nodes = {
           ] },
 
   /* --- ramo: il rito --- */
-  a2_rito1: { type:'narration', bg:'soffitta', text:"Accende l'ultima candela rimasta nel cassetto della cucina e stringe tra le dita l'orologio da taschino di suo padre — l'unico oggetto che le è rimasto di lui, dopo tutti questi anni.", next:'a2_rito2' },
+  a2_rito1: { type:'narration', bg:'soffitta', text:"Prende l'ultima candela rimasta nel cassetto della cucina, e un fiammifero. Stringe tra le dita l'orologio da taschino di suo padre — l'unico oggetto che le è rimasto di lui, dopo tutti questi anni.", next:'a2_rito1b' },
+  a2_rito1b: { type:'narration', bg:'soffitta', interactive:'candle', text:"Il fiammifero aspetta di essere acceso. Tocca a lei, adesso.", next:'a2_rito2' },
   a2_rito2: { type:'narration', bg:'soffitta', fogIntense:true, text:"Nel buio più fitto della stanza, pronuncia il suo nome. \"Renato.\" Una volta. \"Renato.\" Due. Alla terza, la voce le si rompe in gola — ma la parola esce comunque.", next:'a2_rito3' },
   a2_rito3: { type:'narration', bg:'soffitta', fogIntense:true, effect:'whisper', text:"La fiamma della candela si piega, come sotto un soffio che non c'è. Poi, una voce che non sente da diciassette anni le risponde, da un punto della stanza che non riesce a individuare.", next:'a2_rito4' },
   a2_rito4: { type:'dialogue', speaker:'??? (una voce familiare)', bg:'soffitta', effect:'whisper', text:"\"Elena,\" dice la voce. \"Sei cresciuta bene. Hai delle domande, immagino. Fanne una. Una sola, per stanotte.\"", next:'a2_rito5' },
@@ -808,7 +932,7 @@ function playStinger(kind){
   if(!audioCtx) return;
   const ctx = audioCtx;
   const now = ctx.currentTime;
-  const duration = kind === 'glitch' ? 0.3 : 2.2;
+  const duration = kind === 'glitch' ? 0.3 : (kind === 'match' ? 0.18 : 2.2);
   const bufferSize = Math.floor(ctx.sampleRate * duration);
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -818,18 +942,18 @@ function playStinger(kind){
   src.buffer = buffer;
   const filt = ctx.createBiquadFilter();
   filt.type = 'bandpass';
-  filt.frequency.value = kind === 'glitch' ? 1200 : 700;
-  filt.Q.value = kind === 'glitch' ? 4 : 1.2;
+  filt.frequency.value = kind === 'glitch' ? 1200 : (kind === 'match' ? 2600 : 700);
+  filt.Q.value = kind === 'glitch' ? 4 : (kind === 'match' ? 2.2 : 1.2);
 
   const gain = ctx.createGain();
   gain.gain.value = 0;
-  const vol = kind === 'glitch' ? (settings.sfx/100) * 0.25 : (settings.sfx/100) * 0.16;
+  const vol = kind === 'glitch' ? (settings.sfx/100) * 0.25 : (kind === 'match' ? (settings.sfx/100) * 0.22 : (settings.sfx/100) * 0.16);
 
   src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
 
-  if(kind === 'glitch'){
+  if(kind === 'glitch' || kind === 'match'){
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   } else {
     gain.gain.setValueAtTime(0, now);
@@ -843,6 +967,7 @@ function playStinger(kind){
 /* ---------------- state ---------------- */
 let current = null;
 let awaitingChoice = false;
+let awaitingCandle = false;
 let isTyping = false;
 let typeInterval = null;
 let typeTokens = [];
@@ -850,13 +975,18 @@ let typeIdx = 0;
 let typeOut = '';
 let typeOnDoneCb = null;
 let settings = { music:70, sfx:80, textSpeed:'normale' };
-let flags = { trust:null, ritual:null, approach:null };
+let flags = { trust:null, ritual:null, approach:null, visitedLocations:[] };
 let currentSlot = 1;
 let endingsUnlocked = Object.assign({}, ENDINGS_DEFAULT);
 
 /* ---------------- element refs ---------------- */
 const stage = document.getElementById('stage');
 const mainMenu = document.getElementById('mainMenu');
+const contentWarningScreen = document.getElementById('contentWarningScreen');
+const contentWarningContinueBtn = document.getElementById('contentWarningContinueBtn');
+const creditsScreen = document.getElementById('creditsScreen');
+const creditsBtnMenu = document.getElementById('creditsBtnMenu');
+const creditsBackBtn = document.getElementById('creditsBackBtn');
 const coverEnd = document.getElementById('coverEnd');
 const coverEndAct1 = document.getElementById('coverEndAct1');
 const coverCheckpoint = document.getElementById('coverCheckpoint');
@@ -875,9 +1005,15 @@ const endingsGalleryScreen = document.getElementById('endingsGalleryScreen');
 const endingList = document.getElementById('endingList');
 const exitScreen = document.getElementById('exitScreen');
 const pauseOverlay = document.getElementById('pauseOverlay');
+const mapOverlay = document.getElementById('mapOverlay');
+const mapLocationsGroup = document.getElementById('mapLocationsGroup');
+const mapBtnPause = document.getElementById('mapBtnPause');
+const mapBackBtn = document.getElementById('mapBackBtn');
 const settingsOverlay = document.getElementById('settingsOverlay');
 const textbox = document.getElementById('textbox');
 const speakerEl = document.getElementById('speaker');
+const speakerRow = document.getElementById('speakerRow');
+const speakerPortrait = document.getElementById('speakerPortrait');
 const storyText = document.getElementById('storyText');
 const continueHint = document.getElementById('continueHint');
 const choicesEl = document.getElementById('choices');
@@ -887,6 +1023,7 @@ const skyline = document.getElementById('skyline');
 const fogLayer = document.getElementById('fogLayer');
 const vignette = document.querySelector('.vignette');
 const candleFlicker = document.getElementById('candleFlicker');
+const candleWidget = document.getElementById('candleWidget');
 
 const playBtn = document.getElementById('playBtn');
 const endingsGalleryBtn = document.getElementById('endingsGalleryBtn');
@@ -990,9 +1127,73 @@ function setBg(key){
   document.querySelectorAll('.bg-layer').forEach(el => el.classList.toggle('active', el.dataset.bg === key));
 }
 
+/* ---------------- map of Fosca (reveals as locations are visited) ---------------- */
+const BG_TO_LOCATION = {
+  'village': 'piazza',
+  'chiesa': 'chiesa',
+  'casa-marco': 'marco',
+  'house-int': 'ada',
+  'house-ext': 'ada',
+  'soffitta': 'ada'
+};
+function trackVisitedLocation(bg){
+  const loc = BG_TO_LOCATION[bg];
+  if(!loc) return;
+  if(!flags.visitedLocations) flags.visitedLocations = [];
+  if(flags.visitedLocations.indexOf(loc) === -1){ flags.visitedLocations.push(loc); }
+}
+
+const MAP_LOCATIONS = {
+  piazza: { x:150, y:120, name:'La Piazza', desc:'Il cuore del paese, dove tutti si incontrano — e tutti dimenticano.' },
+  chiesa: { x:70,  y:60,  name:'La Chiesa', desc:'Don Basilio veglia, e rassicura chi non vuole più ricordare.' },
+  marco:  { x:230, y:70,  name:'Casa di Marco', desc:'Uno degli ultimi giovani rimasti a Fosca.' },
+  ada:    { x:150, y:210, name:'Casa di Ada', desc:'La casa di famiglia di Elena. Non tutte le porte, al suo interno, restano chiuse.' }
+};
+
+function renderFoscaMap(){
+  mapLocationsGroup.innerHTML = '';
+  Object.keys(MAP_LOCATIONS).forEach(key => {
+    const loc = MAP_LOCATIONS[key];
+    const visited = flags.visitedLocations && flags.visitedLocations.indexOf(key) !== -1;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'map-pin' + (visited ? ' visited' : ''));
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', loc.x); circle.setAttribute('cy', loc.y); circle.setAttribute('r', visited ? 6 : 5);
+    g.appendChild(circle);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', loc.x); label.setAttribute('y', loc.y - 12);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('class', 'map-label');
+    label.textContent = visited ? loc.name : '???';
+    g.appendChild(label);
+
+    if(visited){
+      const desc = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      desc.textContent = loc.desc;
+      g.appendChild(desc);
+    }
+    mapLocationsGroup.appendChild(g);
+  });
+}
+
+
+function isEntitySpeaker(name){
+  const n = name.toLowerCase();
+  return n.indexOf('???') !== -1 || n.indexOf('sagoma') !== -1 || n.indexOf('voce familiare') !== -1;
+}
+
+function updateSpeakerPortrait(speakerName){
+  speakerRow.classList.remove('hidden');
+  speakerPortrait.classList.toggle('is-entity', isEntitySpeaker(speakerName));
+  speakerPortrait.classList.toggle('is-thought', speakerName.indexOf('pensiero') !== -1);
+}
+
 function render(id){
   current = id;
   const node = nodes[id];
+  trackVisitedLocation(node.bg);
   saveProgress(id, flags);
 
   if(node.chapter){ eyebrow.textContent = node.chapter; }
@@ -1005,8 +1206,17 @@ function render(id){
   const INTERIOR_BGS = ['house-int','soffitta','chiesa','casa-marco'];
   candleFlicker.classList.toggle('active', INTERIOR_BGS.indexOf(node.bg) !== -1);
 
-  if(node.speaker){ speakerEl.textContent = node.speaker; speakerEl.classList.remove('hidden'); }
-  else{ speakerEl.classList.add('hidden'); }
+  if(node.speaker){ speakerEl.textContent = node.speaker; updateSpeakerPortrait(node.speaker); }
+  else{ speakerRow.classList.add('hidden'); }
+
+  if(node.interactive === 'candle'){
+    awaitingCandle = true;
+    candleWidget.classList.remove('hidden');
+    candleWidget.classList.remove('lit');
+  } else {
+    awaitingCandle = false;
+    candleWidget.classList.add('hidden');
+  }
 
   continueHint.classList.add('hidden');
   choicesEl.classList.add('hidden');
@@ -1045,7 +1255,7 @@ function render(id){
     });
   } else {
     awaitingChoice = false;
-    typeHTML(resolvedText, () => { continueHint.classList.remove('hidden'); });
+    typeHTML(resolvedText, () => { if(!awaitingCandle){ continueHint.classList.remove('hidden'); } });
   }
 }
 
@@ -1078,14 +1288,14 @@ function showGameUI(){
 }
 
 function startNewGame(){
-  flags = { trust:null, ritual:null, approach:null };
+  flags = { trust:null, ritual:null, approach:null, visitedLocations:[] };
   showGameUI();
   eyebrow.textContent = "Prologo — L'Arrivo";
   render('n1');
 }
 
 function startAct1(){
-  flags = { trust:null, ritual:null, approach:null };
+  flags = { trust:null, ritual:null, approach:null, visitedLocations:[] };
   showGameUI();
   coverEnd.classList.add('hidden');
   render('a1_01');
@@ -1159,6 +1369,8 @@ function endGame(type){
   gameEndEyebrow.textContent = content.eyebrow;
   gameEndTitle.textContent = content.title;
   gameEndSub.textContent = content.sub;
+  coverGameEnd.classList.remove('ending-vero','ending-buono','ending-amaro','ending-cattivo');
+  coverGameEnd.classList.add('ending-' + type);
   coverGameEnd.classList.remove('hidden');
   saveProgress('end_game_' + type, flags);
   endingsUnlocked[type] = true;
@@ -1181,7 +1393,7 @@ function routeToSavedNode(nodeId){
 function newGameInSlot(slot){
   ensureAudio();
   currentSlot = slot;
-  flags = { trust:null, ritual:null, approach:null };
+  flags = { trust:null, ritual:null, approach:null, visitedLocations:[] };
   slotScreen.classList.add('hidden');
   showGameUI();
   eyebrow.textContent = "Prologo — L'Arrivo";
@@ -1193,7 +1405,7 @@ async function loadSlotAndPlay(slot){
   currentSlot = slot;
   const save = await loadProgress(slot);
   if(!save) return;
-  flags = Object.assign({ trust:null, ritual:null, approach:null }, save.flags || {});
+  flags = Object.assign({ trust:null, ritual:null, approach:null, visitedLocations:[] }, save.flags || {});
   slotScreen.classList.add('hidden');
   showGameUI();
   routeToSavedNode(save.node);
@@ -1387,6 +1599,7 @@ async function goToMainMenu(){
   stopTyping();
   pauseOverlay.classList.add('hidden');
   settingsOverlay.classList.add('hidden');
+  mapOverlay.classList.add('hidden');
   exitScreen.classList.add('hidden');
   coverEnd.classList.add('hidden');
   coverEndAct1.classList.add('hidden');
@@ -1399,6 +1612,7 @@ async function goToMainMenu(){
   coverGameEnd.classList.add('hidden');
   slotScreen.classList.add('hidden');
   endingsGalleryScreen.classList.add('hidden');
+  creditsScreen.classList.add('hidden');
   textbox.classList.add('hidden');
   eyebrow.classList.add('hidden');
   pauseBtn.classList.add('hidden');
@@ -1412,6 +1626,7 @@ async function goToMainMenu(){
 function showExitScreen(){
   pauseOverlay.classList.add('hidden');
   settingsOverlay.classList.add('hidden');
+  mapOverlay.classList.add('hidden');
   mainMenu.classList.add('hidden');
   textbox.classList.add('hidden');
   eyebrow.classList.add('hidden');
@@ -1427,6 +1642,7 @@ function showExitScreen(){
   coverGameEnd.classList.add('hidden');
   slotScreen.classList.add('hidden');
   endingsGalleryScreen.classList.add('hidden');
+  creditsScreen.classList.add('hidden');
   exitScreen.classList.remove('hidden');
   try{ window.close(); }catch(e){}
 }
@@ -1441,6 +1657,13 @@ function applySettingsToUI(){
 function openSettings(){ applySettingsToUI(); settingsOverlay.classList.remove('hidden'); }
 
 /* ---------------- event wiring ---------------- */
+contentWarningContinueBtn.addEventListener('click', () => {
+  ensureAudio();
+  contentWarningScreen.classList.add('hidden');
+  mainMenu.classList.remove('hidden');
+});
+creditsBtnMenu.addEventListener('click', () => { mainMenu.classList.add('hidden'); creditsScreen.classList.remove('hidden'); });
+creditsBackBtn.addEventListener('click', () => { creditsScreen.classList.add('hidden'); mainMenu.classList.remove('hidden'); });
 playBtn.addEventListener('click', async () => { mainMenu.classList.add('hidden'); await renderSlotScreen(); slotScreen.classList.remove('hidden'); });
 endingsGalleryBtn.addEventListener('click', () => { mainMenu.classList.add('hidden'); renderEndingsGallery(); endingsGalleryScreen.classList.remove('hidden'); });
 slotBackBtn.addEventListener('click', () => { slotScreen.classList.add('hidden'); mainMenu.classList.remove('hidden'); });
@@ -1478,6 +1701,8 @@ endMenuGameEndBtn.addEventListener('click', goToMainMenu);
 
 pauseBtn.addEventListener('click', e => { e.stopPropagation(); pauseOverlay.classList.remove('hidden'); });
 resumeBtn.addEventListener('click', () => pauseOverlay.classList.add('hidden'));
+mapBtnPause.addEventListener('click', () => { renderFoscaMap(); mapOverlay.classList.remove('hidden'); });
+mapBackBtn.addEventListener('click', () => mapOverlay.classList.add('hidden'));
 settingsBtnPause.addEventListener('click', openSettings);
 mainMenuBtnPause.addEventListener('click', goToMainMenu);
 exitBtnPause.addEventListener('click', showExitScreen);
@@ -1494,16 +1719,26 @@ document.querySelectorAll('.speed-btn').forEach(b => {
   });
 });
 
+candleWidget.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if(!awaitingCandle) return;
+  candleWidget.classList.add('lit');
+  playStinger('match');
+  awaitingCandle = false;
+  setTimeout(() => { continueHint.classList.remove('hidden'); }, 700);
+});
+
 textbox.addEventListener('click', () => {
   if(!pauseOverlay.classList.contains('hidden') || !settingsOverlay.classList.contains('hidden')) return;
   if(isTyping){ skipTyping(); return; }
-  if(awaitingChoice) return;
+  if(awaitingChoice || awaitingCandle) return;
   advance();
 });
 
 document.addEventListener('keydown', e => {
   if(e.code === 'Escape'){
     if(!settingsOverlay.classList.contains('hidden')){ settingsOverlay.classList.add('hidden'); }
+    else if(!mapOverlay.classList.contains('hidden')){ mapOverlay.classList.add('hidden'); }
     else if(!pauseOverlay.classList.contains('hidden')){ pauseOverlay.classList.add('hidden'); }
     else if(!textbox.classList.contains('hidden')){ pauseOverlay.classList.remove('hidden'); }
     return;
@@ -1512,7 +1747,7 @@ document.addEventListener('keydown', e => {
     if(!textbox.classList.contains('hidden') && pauseOverlay.classList.contains('hidden') && settingsOverlay.classList.contains('hidden')){
       e.preventDefault();
       if(isTyping){ skipTyping(); }
-      else if(!awaitingChoice){ advance(); }
+      else if(!awaitingChoice && !awaitingCandle){ advance(); }
     }
   }
 });
